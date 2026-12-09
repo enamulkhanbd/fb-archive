@@ -61,7 +61,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
             </Link>
             {groupPost && (
               <>
-                <span className="text-fb-text-light dark:text-fb-dm-text-light">▸</span>
+                <span className="fb-muted">▸</span>
                 <Link
                   to={`/groups/${post.groupSlug}`}
                   className="font-semibold text-fb-text dark:text-fb-dm-text hover:underline inline-flex items-center gap-1"
@@ -72,7 +72,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
               </>
             )}
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-fb-text-light dark:text-fb-dm-text-light mt-0.5">
+          <div className="flex items-center gap-1.5 text-xs fb-muted mt-0.5">
             <span title={formatFullDate(post.timestamp)}>{formatFullDate(post.timestamp)}</span>
             {post.timestamp > 0 && (
               <>
@@ -97,13 +97,13 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
       {/* Body Text */}
       {text && (
         <div className="px-4 pb-3">
-          <p className="text-[15px] text-fb-text dark:text-fb-dm-text leading-relaxed whitespace-pre-wrap break-words">
+          <p className="text-[15px] text-fb-text dark:text-fb-dm-text leading-[1.6] whitespace-pre-wrap break-words">
             {displayText}
           </p>
           {isLong && (
             <button
               onClick={() => setExpanded(e => !e)}
-              className="mt-1 text-sm font-semibold text-fb-text-light dark:text-fb-dm-text-light hover:underline"
+              className="mt-1 text-sm font-semibold fb-muted hover:underline"
             >
               {expanded ? 'See less' : 'See more'}
             </button>
@@ -117,7 +117,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
           {post.places.map((pl, idx) => (
             <div
               key={`pl-${idx}`}
-              className="flex items-center gap-1.5 text-xs font-medium text-fb-blue bg-fb-light/60 dark:bg-fb-blue/10 px-2.5 py-1.5 rounded-lg w-fit"
+              className="flex items-center gap-1.5 text-xs font-medium text-fb-blue bg-fb-light/70 dark:bg-fb-blue/15 px-2.5 py-1.5 rounded-lg w-fit"
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -153,11 +153,9 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
                 <p className="text-xs font-semibold text-fb-text dark:text-fb-dm-text truncate">
                   {lk.name || lk.url}
                 </p>
-                <p className="text-[11px] text-fb-text-light dark:text-fb-dm-text-light truncate">
-                  {lk.url}
-                </p>
+                <p className="text-[11px] fb-muted truncate">{lk.url}</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-fb-text-light shrink-0" />
+              <ExternalLink className="w-4 h-4 fb-muted shrink-0" />
             </a>
           ))}
         </div>
@@ -166,14 +164,8 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
       {/* Media Collage */}
       {media.length > 0 && (
         <div
-          className={`bg-black/5 dark:bg-black/30 ${
-            visibleMedia.length === 1
-              ? 'grid grid-cols-1'
-              : visibleMedia.length === 2
-              ? 'grid grid-cols-2 gap-0.5'
-              : visibleMedia.length === 3
-              ? 'grid grid-cols-2 gap-0.5'
-              : 'grid grid-cols-2 gap-0.5'
+          className={`bg-black/5 dark:bg-black/40 border-y border-black/5 dark:border-white/5 ${
+            visibleMedia.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-2 gap-0.5'
           }`}
         >
           {visibleMedia.map((item, idx) => {
@@ -190,7 +182,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
                     src={item.uri}
                     controls
                     preload="metadata"
-                    className="w-full max-h-[520px] object-contain"
+                    className="w-full max-h-[540px] object-contain"
                   />
                 </div>
               );
@@ -200,8 +192,12 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
               <div
                 key={idx}
                 onClick={() => openMediaAt(idx)}
-                className={`relative overflow-hidden bg-black/10 dark:bg-black/40 cursor-pointer group ${
-                  isSpanTwo ? 'col-span-2 aspect-[16/9]' : visibleMedia.length === 1 ? 'max-h-[560px]' : 'aspect-square'
+                className={`relative overflow-hidden bg-black/10 dark:bg-black/50 cursor-pointer group ${
+                  isSpanTwo
+                    ? 'col-span-2 aspect-[16/9]'
+                    : visibleMedia.length === 1
+                    ? 'max-h-[580px] flex items-center justify-center'
+                    : 'aspect-square'
                 }`}
               >
                 <img
@@ -209,7 +205,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
                   alt={item.description || `Post media ${idx + 1}`}
                   loading="lazy"
                   className={`w-full h-full ${
-                    visibleMedia.length === 1 ? 'object-contain max-h-[560px] mx-auto bg-black/5 dark:bg-black/40' : 'object-cover'
+                    visibleMedia.length === 1 ? 'object-cover max-h-[580px]' : 'object-cover'
                   } group-hover:brightness-95 transition`}
                   onError={e => {
                     (e.target as HTMLImageElement).src =
@@ -227,12 +223,28 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
         </div>
       )}
 
-      {/* Subtle Archive Footer */}
+      {/* Fallback Title when no body/media */}
       {!text && media.length === 0 && post.title && (
-        <div className="px-4 pb-3 text-sm text-fb-text-light dark:text-fb-dm-text-light italic">
-          {post.title}
-        </div>
+        <div className="px-4 pb-3 text-sm fb-muted italic">{post.title}</div>
       )}
+
+      {/* Subtle Present-Day Archive Footer Strip */}
+      <div className="px-4 py-2 border-t fb-divider flex items-center justify-between text-[11px] fb-muted">
+        <span>
+          {groupPost
+            ? `Group Post · ${post.groupName}`
+            : post.isMemory
+            ? 'Memory Post'
+            : post.source === 'other_timeline'
+            ? 'Posted on another timeline'
+            : 'Timeline Post'}
+        </span>
+        {media.length > 0 && (
+          <span>
+            {media.length} {media.length === 1 ? 'attachment' : 'attachments'}
+          </span>
+        )}
+      </div>
     </article>
   );
 }

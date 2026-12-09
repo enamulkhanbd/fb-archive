@@ -64,7 +64,6 @@ export default function MessengerPage() {
     const list = q
       ? activeThread.messages.filter(m => m.content.toLowerCase().includes(q))
       : activeThread.messages;
-    // Show the most recent `showCount` messages (with button to load older)
     if (list.length <= showCount) return list;
     return list.slice(list.length - showCount);
   }, [activeThread, chatSearch, showCount]);
@@ -78,33 +77,33 @@ export default function MessengerPage() {
   }, [activeThread, chatSearch]);
 
   return (
-    <div className="max-w-6xl mx-auto h-[calc(100vh-5.5rem)] md:h-[calc(100vh-5rem)] pb-14 md:pb-2">
+    <div className="max-w-6xl mx-auto h-[calc(100vh-8.5rem)] md:h-[calc(100vh-5.5rem)]">
       <div className="fb-card h-full overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Pane: Thread List */}
         <aside
-          className={`md:col-span-4 border-r border-fb-gray-hover dark:border-fb-dm-border flex flex-col h-full ${
+          className={`md:col-span-4 border-r fb-divider flex flex-col h-full ${
             activeThreadId ? 'hidden md:flex' : 'flex'
           }`}
         >
-          <div className="p-3.5 border-b border-fb-gray-hover dark:border-fb-dm-border space-y-2.5">
+          <div className="p-3.5 border-b fb-divider space-y-2.5">
             <div className="flex items-center justify-between">
               <h1 className="text-xl font-bold text-fb-text dark:text-fb-dm-text flex items-center gap-2">
                 <MessageCircle className="w-5 h-5 text-fb-blue" />
                 <span>Chats</span>
               </h1>
-              <span className="text-xs text-fb-text-light dark:text-fb-dm-text-light">
+              <span className="text-xs fb-muted">
                 {formatCount(msgIndex?.totalMessages || 0)} msgs
               </span>
             </div>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-fb-text-light absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={threadQuery}
                 onChange={e => setThreadQuery(e.target.value)}
                 placeholder="Search Messenger"
-                className="w-full pl-9 pr-3 py-2 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm focus:outline-none focus:ring-2 focus:ring-fb-blue"
+                className="fb-input pl-9 pr-3"
               />
             </div>
 
@@ -113,11 +112,7 @@ export default function MessengerPage() {
                 <button
                   key={f}
                   onClick={() => setFolder(f)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize shrink-0 transition-colors ${
-                    folder === f
-                      ? 'bg-fb-light dark:bg-fb-blue/20 text-fb-blue'
-                      : 'text-fb-text-light dark:text-fb-dm-text-light hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                  }`}
+                  className={folder === f ? 'fb-pill-active capitalize' : 'fb-pill capitalize'}
                 >
                   {f}
                 </button>
@@ -127,9 +122,9 @@ export default function MessengerPage() {
 
           <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
             {indexLoading ? (
-              <p className="text-sm text-fb-text-light text-center py-8">Loading chats...</p>
+              <p className="text-sm fb-muted text-center py-8">Loading chats...</p>
             ) : filteredThreads.length === 0 ? (
-              <p className="text-sm text-fb-text-light text-center py-8">No conversations found.</p>
+              <p className="text-sm fb-muted text-center py-8">No conversations found.</p>
             ) : (
               filteredThreads.map(t => {
                 const isSelected = t.id === activeThreadId;
@@ -137,7 +132,7 @@ export default function MessengerPage() {
                   <button
                     key={t.id}
                     onClick={() => navigate(`/messenger/${encodeURIComponent(t.id)}`)}
-                    className={`w-full text-left flex items-center gap-3 p-2.5 rounded-xl transition-colors ${
+                    className={`w-full text-left flex items-center gap-3 p-2.5 rounded-lg transition-colors ${
                       isSelected
                         ? 'bg-fb-light dark:bg-fb-blue/20'
                         : 'hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
@@ -149,11 +144,11 @@ export default function MessengerPage() {
                         <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text truncate">
                           {t.title}
                         </p>
-                        <span className="text-[10px] text-fb-text-light shrink-0">
+                        <span className="text-[10px] fb-muted shrink-0">
                           {formatCount(t.messageCount)}
                         </span>
                       </div>
-                      <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light truncate mt-0.5">
+                      <p className="text-xs fb-muted truncate mt-0.5">
                         {t.lastPreview || 'No preview'}
                       </p>
                     </div>
@@ -171,7 +166,7 @@ export default function MessengerPage() {
           }`}
         >
           {!activeThreadId ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-fb-text-light dark:text-fb-dm-text-light">
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 fb-muted">
               <MessageCircle className="w-14 h-14 text-fb-blue/40 mb-3" />
               <p className="text-lg font-semibold text-fb-text dark:text-fb-dm-text">
                 Select a conversation
@@ -182,17 +177,17 @@ export default function MessengerPage() {
               </p>
             </div>
           ) : threadLoading ? (
-            <div className="flex-1 flex items-center justify-center text-fb-text-light">
+            <div className="flex-1 flex items-center justify-center fb-muted">
               Loading conversation...
             </div>
           ) : !activeThread ? (
-            <div className="flex-1 flex items-center justify-center text-fb-text-light">
+            <div className="flex-1 flex items-center justify-center fb-muted">
               Conversation not found.
             </div>
           ) : (
             <>
               {/* Chat Header */}
-              <div className="px-4 py-3 border-b border-fb-gray-hover dark:border-fb-dm-border flex items-center justify-between gap-3">
+              <div className="px-4 py-3 border-b fb-divider flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => navigate('/messenger')}
@@ -205,20 +200,20 @@ export default function MessengerPage() {
                     <h2 className="font-bold text-sm sm:text-base text-fb-text dark:text-fb-dm-text truncate">
                       {activeThread.title}
                     </h2>
-                    <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light truncate">
+                    <p className="text-xs fb-muted truncate">
                       {formatCount(activeThread.messageCount)} messages · {activeThread.folder}
                     </p>
                   </div>
                 </div>
 
                 <div className="relative w-36 sm:w-52">
-                  <Search className="w-3.5 h-3.5 text-fb-text-light absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={chatSearch}
                     onChange={e => setChatSearch(e.target.value)}
                     placeholder="Search in chat..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-xs focus:outline-none focus:ring-2 focus:ring-fb-blue"
+                    className="fb-input !h-8 pl-8 pr-3 text-xs"
                   />
                 </div>
               </div>
@@ -244,9 +239,7 @@ export default function MessengerPage() {
                       className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
                     >
                       {!isMe && (
-                        <span className="text-[11px] text-fb-text-light dark:text-fb-dm-text-light ml-2 mb-0.5">
-                          {msg.sender}
-                        </span>
+                        <span className="text-[11px] fb-muted ml-2 mb-0.5">{msg.sender}</span>
                       )}
 
                       <div
@@ -256,7 +249,7 @@ export default function MessengerPage() {
                       >
                         {msg.content && (
                           <div
-                            className={`px-3.5 py-2 rounded-2xl text-sm whitespace-pre-wrap break-words ${
+                            className={`px-3.5 py-2 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
                               isMe
                                 ? 'bg-fb-blue text-white rounded-br-md'
                                 : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text rounded-bl-md'
@@ -350,7 +343,7 @@ export default function MessengerPage() {
                         )}
                       </div>
 
-                      <span className="text-[10px] text-fb-text-light dark:text-fb-dm-text-light mt-0.5 px-1">
+                      <span className="text-[10px] fb-muted mt-0.5 px-1">
                         {formatDateMs(msg.timestampMs)}
                       </span>
                     </div>

@@ -4,6 +4,8 @@ import { useArchiveData } from '../hooks/useArchiveData';
 import { FriendsData } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
+import PageHeader from '../components/ui/PageHeader';
+import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 type FriendsTab = 'friends' | 'followers' | 'following' | 'received' | 'sent' | 'removed';
 const PAGE_SIZE = 60;
@@ -15,13 +17,13 @@ export default function FriendsPage() {
   const [sort, setSort] = useState<'newest' | 'oldest' | 'az'>('newest');
   const [visible, setVisible] = useState(PAGE_SIZE);
 
-  const tabs: Array<{ id: FriendsTab; label: string; count: number }> = [
-    { id: 'friends', label: 'All Friends', count: data?.friends.length || 0 },
-    { id: 'followers', label: 'Followers', count: data?.followers.length || 0 },
-    { id: 'following', label: 'Following', count: data?.following.length || 0 },
-    { id: 'received', label: 'Received Requests', count: data?.receivedRequests.length || 0 },
-    { id: 'sent', label: 'Sent Requests', count: data?.sentRequests.length || 0 },
-    { id: 'removed', label: 'Removed', count: data?.removedFriends.length || 0 },
+  const tabs = [
+    { id: 'friends' as const, label: 'All Friends', count: formatCount(data?.friends.length || 0) },
+    { id: 'followers' as const, label: 'Followers', count: formatCount(data?.followers.length || 0) },
+    { id: 'following' as const, label: 'Following', count: formatCount(data?.following.length || 0) },
+    { id: 'received' as const, label: 'Received', count: formatCount(data?.receivedRequests.length || 0) },
+    { id: 'sent' as const, label: 'Sent', count: formatCount(data?.sentRequests.length || 0) },
+    { id: 'removed' as const, label: 'Removed', count: formatCount(data?.removedFriends.length || 0) },
   ];
 
   const list = useMemo(() => {
@@ -49,24 +51,21 @@ export default function FriendsPage() {
   }, [data, tab, query, sort]);
 
   return (
-    <div className="max-w-5xl mx-auto pb-16">
-      <div className="fb-card p-5 mb-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-fb-light dark:bg-fb-blue/20 text-fb-blue flex items-center justify-center">
-              <UserCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-fb-text dark:text-fb-dm-text">Friends</h1>
-              <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-                {formatCount(data?.friends.length || 0)} friends · {formatCount(data?.followers.length || 0)} followers
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="w-4 h-4 text-fb-text-light absolute left-3 top-1/2 -translate-y-1/2" />
+    <div className="max-w-[1000px] mx-auto">
+      <PageHeader
+        icon={<UserCheck className="w-6 h-6" />}
+        title="Friends"
+        subtitle={`${formatCount(data?.friends.length || 0)} friends · ${formatCount(data?.followers.length || 0)} followers`}
+        tabs={tabs}
+        activeTab={tab}
+        onTabChange={next => {
+          setTab(next);
+          setVisible(PAGE_SIZE);
+        }}
+        actions={
+          <>
+            <div className="relative flex-1 sm:w-60">
+              <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={query}
@@ -75,47 +74,30 @@ export default function FriendsPage() {
                   setVisible(PAGE_SIZE);
                 }}
                 placeholder="Search by name..."
-                className="w-full pl-9 pr-3 py-2 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm focus:outline-none focus:ring-2 focus:ring-fb-blue"
+                className="fb-input pl-9 pr-3"
               />
             </div>
-
             <button
               onClick={() =>
                 setSort(s => (s === 'newest' ? 'oldest' : s === 'oldest' ? 'az' : 'newest'))
               }
-              className="px-3 py-2 rounded-lg text-xs font-semibold bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text flex items-center gap-1.5 shrink-0"
+              className="fb-btn-secondary h-9 px-3 text-xs flex items-center gap-1.5 shrink-0"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>{sort === 'newest' ? 'Newest' : sort === 'oldest' ? 'Oldest' : 'A–Z'}</span>
             </button>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto pt-1 border-t border-fb-gray-hover dark:border-fb-dm-border">
-          {tabs.map(t => (
-            <button
-              key={t.id}
-              onClick={() => {
-                setTab(t.id);
-                setVisible(PAGE_SIZE);
-              }}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
-                tab === t.id
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover'
-              }`}
-            >
-              {t.label} ({formatCount(t.count)})
-            </button>
-          ))}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">Loading friends...</div>
+        <GridSkeleton count={12} />
       ) : list.length === 0 ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">No people found.</div>
+        <EmptyState
+          icon={<UserCheck className="w-6 h-6" />}
+          title="No people found"
+          description={query ? `No matches for "${query}".` : 'No entries in this category.'}
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -130,7 +112,7 @@ export default function FriendsPage() {
                     {person.name}
                   </p>
                   {person.timestamp > 0 && (
-                    <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light mt-0.5">
+                    <p className="text-xs fb-muted mt-0.5">
                       {tab === 'friends' ? 'Friends since ' : ''}
                       {formatShortDate(person.timestamp)}
                     </p>

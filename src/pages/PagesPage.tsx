@@ -4,6 +4,8 @@ import { useArchiveData } from '../hooks/useArchiveData';
 import { PagesData } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
+import PageHeader from '../components/ui/PageHeader';
+import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 60;
 
@@ -21,23 +23,25 @@ export default function PagesPage() {
   }, [data, tab, query]);
 
   return (
-    <div className="max-w-5xl mx-auto pb-16">
-      <div className="fb-card p-5 mb-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-orange-100 dark:bg-orange-950/50 text-orange-500 flex items-center justify-center">
-              <Flag className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-fb-text dark:text-fb-dm-text">Pages</h1>
-              <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-                {formatCount(data?.liked.length || 0)} liked · {formatCount(data?.followed.length || 0)} followed · {formatCount(data?.owned.length || 0)} your pages
-              </p>
-            </div>
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-fb-text-light absolute left-3 top-1/2 -translate-y-1/2" />
+    <div className="max-w-[1000px] mx-auto">
+      <PageHeader
+        icon={<Flag className="w-6 h-6" />}
+        iconBgClass="bg-orange-100 dark:bg-orange-950/50 text-orange-500"
+        title="Pages"
+        subtitle={`${formatCount(data?.liked.length || 0)} liked · ${formatCount(data?.followed.length || 0)} followed · ${formatCount(data?.owned.length || 0)} your pages`}
+        tabs={[
+          { id: 'liked', label: 'Liked Pages', count: formatCount(data?.liked.length || 0) },
+          { id: 'followed', label: 'Followed', count: formatCount(data?.followed.length || 0) },
+          { id: 'owned', label: 'Your Pages', count: formatCount(data?.owned.length || 0) },
+        ]}
+        activeTab={tab}
+        onTabChange={next => {
+          setTab(next);
+          setVisible(PAGE_SIZE);
+        }}
+        actions={
+          <div className="relative w-full sm:w-60">
+            <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
@@ -46,37 +50,20 @@ export default function PagesPage() {
                 setVisible(PAGE_SIZE);
               }}
               placeholder="Search pages..."
-              className="w-full pl-9 pr-3 py-2 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm focus:outline-none focus:ring-2 focus:ring-fb-blue"
+              className="fb-input pl-9 pr-3"
             />
           </div>
-        </div>
-
-        <div className="flex gap-2 pt-1 border-t border-fb-gray-hover dark:border-fb-dm-border">
-          {([
-            { id: 'liked', label: `Liked Pages (${formatCount(data?.liked.length || 0)})` },
-            { id: 'followed', label: `Followed (${formatCount(data?.followed.length || 0)})` },
-            { id: 'owned', label: `Your Pages (${formatCount(data?.owned.length || 0)})` },
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              onClick={() => {
-                setTab(t.id);
-                setVisible(PAGE_SIZE);
-              }}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                tab === t.id
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+        }
+      />
 
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">Loading pages...</div>
+        <GridSkeleton count={12} />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={<Flag className="w-6 h-6" />}
+          title="No pages found"
+          description={query ? `No matches for "${query}".` : 'No pages in this tab.'}
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -88,9 +75,7 @@ export default function PagesPage() {
                     {p.name}
                   </p>
                   {p.timestamp > 0 && (
-                    <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light">
-                      {formatShortDate(p.timestamp)}
-                    </p>
+                    <p className="text-xs fb-muted">{formatShortDate(p.timestamp)}</p>
                   )}
                 </div>
                 {p.url && (
@@ -98,7 +83,7 @@ export default function PagesPage() {
                     href={p.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-fb-text-light hover:text-fb-blue"
+                    className="fb-muted hover:text-fb-blue transition-colors"
                     title="Original Facebook URL"
                   >
                     <ExternalLink className="w-4 h-4" />

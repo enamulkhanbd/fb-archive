@@ -104,16 +104,22 @@ export default function TopNav() {
                   end={tab.end}
                   title={tab.label}
                   className={({ isActive }) =>
-                    `relative flex-1 h-full flex items-center justify-center rounded-lg my-1 transition-colors ${
-                      isActive
-                        ? 'text-fb-blue'
-                        : 'text-fb-text-light dark:text-fb-dm-text-light hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
+                    `relative flex-1 h-full flex items-center justify-center transition-colors ${
+                      isActive ? 'text-fb-blue' : 'fb-muted'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 2} />
+                      <span
+                        className={`w-full h-11 rounded-lg flex items-center justify-center transition-colors ${
+                          isActive
+                            ? ''
+                            : 'hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
+                        }`}
+                      >
+                        <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 2} />
+                      </span>
                       {isActive && (
                         <span className="absolute bottom-0 left-1 right-1 h-[3px] bg-fb-blue rounded-t-full" />
                       )}

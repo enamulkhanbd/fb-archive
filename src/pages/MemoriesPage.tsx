@@ -5,6 +5,7 @@ import { ArchivePost } from '../types/archive';
 import { formatMonthName } from '../utils/format';
 import PostCard from '../components/PostCard';
 import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 export default function MemoriesPage() {
   const now = new Date();
@@ -20,7 +21,7 @@ export default function MemoriesPage() {
   const memories = onThisDay?.[key] || [];
 
   return (
-    <div className="max-w-[680px] mx-auto pb-16">
+    <div className="max-w-[680px] mx-auto">
       <div className="fb-card overflow-hidden mb-4">
         <div className="bg-gradient-to-r from-blue-600 via-fb-blue to-sky-500 p-6 text-white">
           <div className="flex items-center gap-2 text-white/90 text-xs font-semibold uppercase tracking-wider mb-1">
@@ -37,14 +38,14 @@ export default function MemoriesPage() {
 
         {/* Date Picker */}
         <div className="p-4 flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold text-fb-text-light dark:text-fb-dm-text-light flex items-center gap-1.5">
+          <span className="text-xs font-semibold fb-muted flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-fb-blue" />
             Browse any date:
           </span>
           <select
             value={month}
             onChange={e => setMonth(Number(e.target.value))}
-            className="px-3 py-1.5 rounded-lg bg-fb-gray dark:bg-fb-dm-hover text-sm font-medium focus:outline-none focus:ring-2 focus:ring-fb-blue"
+            className="fb-select"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
               <option key={m} value={m}>
@@ -55,7 +56,7 @@ export default function MemoriesPage() {
           <select
             value={day}
             onChange={e => setDay(Number(e.target.value))}
-            className="px-3 py-1.5 rounded-lg bg-fb-gray dark:bg-fb-dm-hover text-sm font-medium focus:outline-none focus:ring-2 focus:ring-fb-blue"
+            className="fb-select"
           >
             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
               <option key={d} value={d}>
@@ -69,7 +70,7 @@ export default function MemoriesPage() {
               setMonth(t.getMonth() + 1);
               setDay(t.getDate());
             }}
-            className="fb-btn-secondary text-xs py-1.5 px-3"
+            className="fb-btn-secondary h-9 text-xs px-3"
           >
             Today
           </button>
@@ -77,11 +78,13 @@ export default function MemoriesPage() {
       </div>
 
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">Loading memories...</div>
+        <PostSkeleton count={2} />
       ) : memories.length === 0 ? (
-        <div className="fb-card p-10 text-center text-fb-text-light dark:text-fb-dm-text-light">
-          No posts found for {formatMonthName(month)} {day}. Try picking another date above!
-        </div>
+        <EmptyState
+          icon={<Clock className="w-6 h-6" />}
+          title={`No posts on ${formatMonthName(month)} ${day}`}
+          description="Try picking another month or day above to explore memories across the years."
+        />
       ) : (
         <div className="space-y-4">
           {memories.map(post => {
@@ -90,7 +93,8 @@ export default function MemoriesPage() {
             return (
               <div key={post.id}>
                 <div className="text-xs font-bold uppercase tracking-wider text-fb-blue px-2 mb-1.5">
-                  {year} {yearsAgo > 0 ? `· ${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago` : ''}
+                  {year}{' '}
+                  {yearsAgo > 0 ? `· ${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago` : ''}
                 </div>
                 <PostCard
                   post={post}

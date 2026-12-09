@@ -15,7 +15,31 @@
 
 @layer components {
   .fb-card {
-    @apply bg-white dark:bg-fb-dm-card rounded-xl shadow-fb-card border border-black/5 dark:border-white/5;
+    @apply bg-white dark:bg-fb-dm-card rounded-lg shadow-fb-card border border-black/[0.06] dark:border-white/[0.06];
+  }
+
+  .fb-muted {
+    @apply text-fb-text-light dark:text-fb-dm-text-light;
+  }
+
+  .fb-divider {
+    @apply border-fb-gray-hover dark:border-fb-dm-border;
+  }
+
+  .fb-input {
+    @apply w-full h-9 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm text-fb-text dark:text-fb-dm-text placeholder-fb-text-light dark:placeholder-fb-dm-text-light focus:outline-none focus:ring-2 focus:ring-fb-blue transition-colors;
+  }
+
+  .fb-select {
+    @apply h-9 px-3 rounded-lg bg-fb-gray dark:bg-fb-dm-hover text-sm font-medium text-fb-text dark:text-fb-dm-text focus:outline-none focus:ring-2 focus:ring-fb-blue transition-colors;
+  }
+
+  .fb-pill {
+    @apply px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border;
+  }
+
+  .fb-pill-active {
+    @apply px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-light dark:bg-fb-blue/20 text-fb-blue;
   }
 
   .fb-btn-primary {

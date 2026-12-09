@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Sparkles, ArrowUpDown, Image as ImageIcon } from 'lucide-react';
+import { Calendar, Sparkles, ArrowUpDown, Image as ImageIcon, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
 import { ArchivePost, ArchiveStory } from '../types/archive';
 import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
+import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
 import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 20;
 
@@ -15,7 +17,7 @@ export default function HomePage() {
   const years = useMemo(() => manifest?.years || [], [manifest]);
 
   const [selectedYear, setSelectedYear] = useState<string>(() => years[0]?.year || '');
-  const [selectedMonth, setSelectedMonth] = useState<number>(0); // 0 = All months
+  const [selectedMonth, setSelectedMonth] = useState<number>(0);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [onlyMedia, setOnlyMedia] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -55,12 +57,12 @@ export default function HomePage() {
   const recentStories = (stories || []).slice(0, 12);
 
   return (
-    <div className="max-w-[680px] mx-auto pb-16">
+    <div className="max-w-[680px] mx-auto">
       {/* Stories Strip (Present-Day Facebook Style) */}
       {recentStories.length > 0 && (
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="text-sm font-semibold text-fb-text-light dark:text-fb-dm-text-light flex items-center gap-1.5">
+            <h2 className="text-sm font-semibold fb-muted flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-fb-blue" />
               <span>Stories Archive</span>
             </h2>
@@ -100,7 +102,14 @@ export default function HomePage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+                <div className="absolute top-2.5 left-2.5 rounded-full ring-2 ring-fb-blue p-0.5 bg-white dark:bg-fb-dm-card">
+                  <Avatar
+                    src={manifest?.profile.avatar}
+                    name={manifest?.profile.name || 'Enamul Khan'}
+                    size="xs"
+                  />
+                </div>
                 <div className="absolute bottom-2 left-2 right-2 text-left text-[11px] font-semibold text-white leading-tight">
                   {formatShortDate(st.timestamp)}
                 </div>
@@ -126,7 +135,7 @@ export default function HomePage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 onlyMedia
                   ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover'
+                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border'
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
@@ -135,7 +144,7 @@ export default function HomePage() {
 
             <button
               onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border flex items-center gap-1.5 transition-colors"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>{sortOrder === 'newest' ? 'Newest' : 'Oldest'}</span>
@@ -152,11 +161,11 @@ export default function HomePage() {
                 setSelectedYear(y.year);
                 setSelectedMonth(0);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors ${
+              className={
                 selectedYear === y.year
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover'
-              }`}
+                  ? 'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-blue text-white'
+                  : 'fb-pill'
+              }
             >
               {y.year} <span className="opacity-75">({y.count})</span>
             </button>
@@ -165,14 +174,10 @@ export default function HomePage() {
 
         {/* Month Filter */}
         {currentYearMeta && currentYearMeta.months.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto pt-1 border-t border-fb-gray-hover dark:border-fb-dm-border">
+          <div className="flex gap-1.5 overflow-x-auto pt-2 border-t fb-divider">
             <button
               onClick={() => setSelectedMonth(0)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition-colors ${
-                selectedMonth === 0
-                  ? 'bg-fb-light dark:bg-fb-blue/20 text-fb-blue font-semibold'
-                  : 'text-fb-text-light dark:text-fb-dm-text-light hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-              }`}
+              className={selectedMonth === 0 ? 'fb-pill-active' : 'fb-pill'}
             >
               All Months
             </button>
@@ -180,11 +185,7 @@ export default function HomePage() {
               <button
                 key={m}
                 onClick={() => setSelectedMonth(m)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium shrink-0 transition-colors ${
-                  selectedMonth === m
-                    ? 'bg-fb-light dark:bg-fb-blue/20 text-fb-blue font-semibold'
-                    : 'text-fb-text-light dark:text-fb-dm-text-light hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                }`}
+                className={selectedMonth === m ? 'fb-pill-active' : 'fb-pill'}
               >
                 {formatMonthName(m)}
               </button>
@@ -195,16 +196,16 @@ export default function HomePage() {
 
       {/* Feed List */}
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light dark:text-fb-dm-text-light">
-          Loading {selectedYear} posts...
-        </div>
+        <PostSkeleton count={3} />
       ) : filteredPosts.length === 0 ? (
-        <div className="fb-card p-10 text-center text-fb-text-light dark:text-fb-dm-text-light">
-          No posts found for this filter.
-        </div>
+        <EmptyState
+          icon={<FileText className="w-6 h-6" />}
+          title="No posts found"
+          description="Try switching to another year, month, or clearing the media filter."
+        />
       ) : (
         <>
-          <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light mb-3 px-1">
+          <p className="text-xs fb-muted mb-3 px-1">
             Showing {visiblePosts.length} of {formatCount(filteredPosts.length)} posts in {selectedYear}
             {selectedMonth > 0 ? ` · ${formatMonthName(selectedMonth)}` : ''}
           </p>

@@ -4,6 +4,8 @@ import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
 import { ArchiveAlbum, ArchivePhoto } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import PageHeader from '../components/ui/PageHeader';
+import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 export default function PhotosPage() {
   const [tab, setTab] = useState<'photos' | 'albums'>('photos');
@@ -37,45 +39,22 @@ export default function PhotosPage() {
   const hasMore = photosIndex ? page < photosIndex.totalPages : false;
 
   return (
-    <div className="max-w-5xl mx-auto pb-16">
-      <div className="fb-card p-5 mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-fb-text dark:text-fb-dm-text">Photos</h1>
-            <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-              {formatCount(photosIndex?.total || 0)} photos across your archive
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                setTab('photos');
-                setSelectedAlbum(null);
-              }}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors ${
-                tab === 'photos'
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text'
-              }`}
-            >
-              <ImageIcon className="w-4 h-4" />
-              <span>Your Photos</span>
-            </button>
-            <button
-              onClick={() => setTab('albums')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors ${
-                tab === 'albums'
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text'
-              }`}
-            >
-              <FolderOpen className="w-4 h-4" />
-              <span>Albums</span>
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="max-w-[1000px] mx-auto">
+      <PageHeader
+        icon={<ImageIcon className="w-6 h-6" />}
+        iconBgClass="bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+        title="Photos"
+        subtitle={`${formatCount(photosIndex?.total || 0)} photos across your archive`}
+        tabs={[
+          { id: 'photos', label: 'Your Photos', icon: <ImageIcon className="w-4 h-4" /> },
+          { id: 'albums', label: 'Albums', icon: <FolderOpen className="w-4 h-4" /> },
+        ]}
+        activeTab={tab}
+        onTabChange={next => {
+          setTab(next);
+          setSelectedAlbum(null);
+        }}
+      />
 
       {/* YOUR PHOTOS GRID */}
       {tab === 'photos' && (
@@ -123,7 +102,9 @@ export default function PhotosPage() {
                 disabled={loadingMore}
                 className="fb-btn-primary px-6 py-2.5"
               >
-                {loadingMore ? 'Loading...' : `Load More Photos (${photos.length} / ${formatCount(photosIndex?.total || 0)})`}
+                {loadingMore
+                  ? 'Loading...'
+                  : `Load More Photos (${photos.length} / ${formatCount(photosIndex?.total || 0)})`}
               </button>
             </div>
           )}
@@ -132,13 +113,13 @@ export default function PhotosPage() {
 
       {/* ALBUMS VIEW */}
       {tab === 'albums' && !selectedAlbum && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {albumsLoading ? (
-            <div className="col-span-full fb-card p-10 text-center text-fb-text-light">
-              Loading albums...
-            </div>
-          ) : (
-            (albums || []).map(album => (
+        albumsLoading ? (
+          <GridSkeleton count={8} cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4" />
+        ) : !albums || albums.length === 0 ? (
+          <EmptyState icon={<FolderOpen className="w-6 h-6" />} title="No albums found" />
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+            {albums.map(album => (
               <button
                 key={album.id}
                 onClick={() => setSelectedAlbum(album)}
@@ -153,7 +134,7 @@ export default function PhotosPage() {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-fb-text-light">
+                    <div className="w-full h-full flex items-center justify-center fb-muted">
                       <FolderOpen className="w-10 h-10" />
                     </div>
                   )}
@@ -162,14 +143,14 @@ export default function PhotosPage() {
                   <h3 className="font-semibold text-sm text-fb-text dark:text-fb-dm-text truncate">
                     {album.name}
                   </h3>
-                  <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light mt-0.5">
+                  <p className="text-xs fb-muted mt-0.5">
                     {album.photoCount} {album.photoCount === 1 ? 'item' : 'items'}
                   </p>
                 </div>
               </button>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )
       )}
 
       {/* SELECTED ALBUM DETAIL */}
@@ -183,7 +164,7 @@ export default function PhotosPage() {
               <h2 className="text-lg font-bold text-fb-text dark:text-fb-dm-text">
                 {selectedAlbum.name}
               </h2>
-              <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light">
+              <p className="text-xs fb-muted">
                 {selectedAlbum.photoCount} photos
                 {selectedAlbum.description ? ` · ${selectedAlbum.description}` : ''}
               </p>
@@ -206,7 +187,7 @@ export default function PhotosPage() {
                       index: idx,
                     })
                   }
-                  className="aspect-square rounded-lg overflow-hidden bg-black/10 cursor-pointer group"
+                  className="aspect-square rounded-lg overflow-hidden bg-black/10 dark:bg-black/40 cursor-pointer group"
                 >
                   <img
                     src={ph.uri}

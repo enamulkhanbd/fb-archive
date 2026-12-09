@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { ArchiveVideo } from '../types/archive';
 import { formatFullDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
+import PageHeader from '../components/ui/PageHeader';
+import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 12;
 
@@ -24,39 +26,37 @@ export default function WatchPage() {
   }, [videos, query]);
 
   return (
-    <div className="max-w-3xl mx-auto pb-16">
-      <div className="fb-card p-5 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-fb-light dark:bg-fb-blue/20 text-fb-blue flex items-center justify-center">
-            <Tv className="w-6 h-6" />
+    <div className="max-w-[680px] mx-auto">
+      <PageHeader
+        icon={<Tv className="w-6 h-6" />}
+        iconBgClass="bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400"
+        title="Video"
+        subtitle={`${formatCount(videos?.length || 0)} videos in your archive`}
+        actions={
+          <div className="relative w-full sm:w-60">
+            <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => {
+                setQuery(e.target.value);
+                setVisible(PAGE_SIZE);
+              }}
+              placeholder="Search videos..."
+              className="fb-input pl-9 pr-3"
+            />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-fb-text dark:text-fb-dm-text">Video</h1>
-            <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-              {formatCount(videos?.length || 0)} videos in your archive
-            </p>
-          </div>
-        </div>
-
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-fb-text-light absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={query}
-            onChange={e => {
-              setQuery(e.target.value);
-              setVisible(PAGE_SIZE);
-            }}
-            placeholder="Search videos..."
-            className="w-full pl-9 pr-3 py-2 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm focus:outline-none focus:ring-2 focus:ring-fb-blue"
-          />
-        </div>
-      </div>
+        }
+      />
 
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">Loading videos...</div>
+        <PostSkeleton count={3} />
       ) : filtered.length === 0 ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">No videos found.</div>
+        <EmptyState
+          icon={<Tv className="w-6 h-6" />}
+          title="No videos found"
+          description={query ? `No videos matching "${query}".` : 'No videos archived.'}
+        />
       ) : (
         <div className="space-y-4">
           {filtered.slice(0, visible).map(v => (
@@ -71,13 +71,11 @@ export default function WatchPage() {
                   <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text">
                     {manifest?.profile.name}
                   </p>
-                  <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light">
-                    {formatFullDate(v.timestamp)}
-                  </p>
+                  <p className="text-xs fb-muted">{formatFullDate(v.timestamp)}</p>
                 </div>
               </div>
               {(v.description || v.title) && (
-                <p className="px-4 pb-3 text-sm text-fb-text dark:text-fb-dm-text whitespace-pre-wrap">
+                <p className="px-4 pb-3 text-[15px] leading-[1.6] text-fb-text dark:text-fb-dm-text whitespace-pre-wrap">
                   {v.description || v.title}
                 </p>
               )}

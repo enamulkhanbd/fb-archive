@@ -4,6 +4,8 @@ import { useArchiveData } from '../hooks/useArchiveData';
 import { ArchiveStory } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import PageHeader from '../components/ui/PageHeader';
+import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 40;
 
@@ -16,21 +18,18 @@ export default function StoriesPage() {
   const shown = list.slice(0, visible);
 
   return (
-    <div className="max-w-5xl mx-auto pb-16">
-      <div className="fb-card p-5 mb-4 flex items-center gap-3">
-        <div className="w-11 h-11 rounded-full bg-pink-100 dark:bg-pink-950/50 text-pink-500 flex items-center justify-center">
-          <Sparkles className="w-6 h-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-fb-text dark:text-fb-dm-text">Stories Archive</h1>
-          <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-            {formatCount(list.length)} archived stories
-          </p>
-        </div>
-      </div>
+    <div className="max-w-[1000px] mx-auto">
+      <PageHeader
+        icon={<Sparkles className="w-6 h-6" />}
+        iconBgClass="bg-pink-100 dark:bg-pink-950/50 text-pink-500"
+        title="Stories Archive"
+        subtitle={`${formatCount(list.length)} archived stories`}
+      />
 
       {loading ? (
-        <div className="fb-card p-10 text-center text-fb-text-light">Loading stories...</div>
+        <GridSkeleton count={10} cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" />
+      ) : list.length === 0 ? (
+        <EmptyState icon={<Sparkles className="w-6 h-6" />} title="No archived stories" />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
