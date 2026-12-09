@@ -8,74 +8,44 @@
   }
 
   body {
-    @apply bg-fb-gray text-fb-text font-sans;
-  }
-
-  * {
-    @apply box-border;
+    @apply bg-fb-gray text-fb-text dark:bg-fb-dm-bg dark:text-fb-dm-text antialiased;
+    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   }
 }
 
 @layer components {
-  .card {
-    @apply bg-white rounded-lg shadow-sm;
+  .fb-card {
+    @apply bg-white dark:bg-fb-dm-card rounded-xl shadow-fb-card border border-black/5 dark:border-white/5;
   }
 
-  .btn-primary {
-    @apply px-4 py-2 bg-fb-blue text-white rounded-lg font-medium hover:bg-fb-dark transition-colors;
+  .fb-btn-primary {
+    @apply bg-fb-blue hover:bg-fb-blue-hover text-white font-semibold rounded-lg px-4 py-2 text-sm transition-colors disabled:opacity-50;
   }
 
-  .btn-secondary {
-    @apply px-4 py-2 bg-fb-gray text-fb-text rounded-lg font-medium hover:bg-fb-gray-dark transition-colors;
+  .fb-btn-secondary {
+    @apply bg-fb-gray-hover hover:bg-fb-gray-dark dark:bg-fb-dm-hover dark:hover:bg-fb-dm-border text-fb-text dark:text-fb-dm-text font-semibold rounded-lg px-4 py-2 text-sm transition-colors;
   }
 
-  .input-field {
-    @apply w-full px-4 py-2 border border-fb-gray rounded-lg focus:outline-none focus:ring-2 focus:ring-fb-blue;
+  .fb-icon-btn {
+    @apply w-10 h-10 rounded-full bg-fb-gray-hover hover:bg-fb-gray-dark dark:bg-fb-dm-hover dark:hover:bg-fb-dm-border flex items-center justify-center text-fb-text dark:text-fb-dm-text transition-colors;
   }
 }
 
-/* Scrollbar Styling */
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1877f2;
-  border-radius: 4px;
+  background: rgba(136, 136, 136, 0.35);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0a66c2;
-}
-
-/* Loading Spinner */
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* Fade in animation */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out;
+  background: rgba(136, 136, 136, 0.55);
 }

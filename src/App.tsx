@@ -1,55 +1,102 @@
-import { useState } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import './index.css';
-import Header from './components/Header';
-import Sidebar from './components/Sidebar';
-import RightSidebar from './components/RightSidebar';
-import Feed from './components/Feed';
-import ProfilePage from './components/ProfilePage';
-import FriendsPage from './components/FriendsPage';
-import PhotosPage from './components/PhotosPage';
-import { useFacebookData } from './hooks/useFacebookData';
+import { ThemeProvider } from './context/ThemeContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import LoginGate from './components/LoginGate';
+import TopNav from './components/layout/TopNav';
+import LeftSidebar from './components/layout/LeftSidebar';
+import RightSidebar from './components/layout/RightSidebar';
+import HomePage from './pages/HomePage';
+import ProfilePage from './pages/ProfilePage';
+import GroupsPage from './pages/GroupsPage';
+import GroupDetailPage from './pages/GroupDetailPage';
+import FriendsPage from './pages/FriendsPage';
+import PhotosPage from './pages/PhotosPage';
+import WatchPage from './pages/WatchPage';
+import StoriesPage from './pages/StoriesPage';
+import MessengerPage from './pages/MessengerPage';
+import MemoriesPage from './pages/MemoriesPage';
+import PagesPage from './pages/PagesPage';
+import EventsPage from './pages/EventsPage';
+import SavedPage from './pages/SavedPage';
+import ActivityLogPage from './pages/ActivityLogPage';
+import SearchPage from './pages/SearchPage';
 
-type PageType = 'home' | 'profile' | 'friends' | 'photos';
+function AppShell() {
+  const { authenticated, checking, manifestError } = useAuth();
+  const location = useLocation();
 
-export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageType>('home');
-  const { posts, loading, error } = useFacebookData();
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-fb-gray dark:bg-fb-dm-bg flex flex-col items-center justify-center gap-3">
+        <div className="w-12 h-12 rounded-full border-4 border-fb-blue/30 border-t-fb-blue animate-spin" />
+        <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
+          Loading Facebook Archive...
+        </p>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <LoginGate />;
+  }
+
+  const isHome = location.pathname === '/';
+  const isFullWidth =
+    location.pathname.startsWith('/messenger') ||
+    location.pathname.startsWith('/profile') ||
+    location.pathname.startsWith('/groups');
 
   return (
-    <div className="min-h-screen bg-fb-gray">
-      <Header />
-      
-      <div className="flex gap-4 px-4 py-4 max-w-7xl mx-auto">
-        <Sidebar currentPage={currentPage} onPageChange={setCurrentPage} />
-        
-        <main className="flex-1">
-          {loading && (
-            <div className="text-center py-12">
-              <div className="inline-block">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-fb-blue"></div>
-              </div>
-              <p className="mt-4 text-fb-text-light">Loading your Facebook archive...</p>
-            </div>
-          )}
+    <div className="min-h-screen bg-fb-gray dark:bg-fb-dm-bg text-fb-text dark:text-fb-dm-text">
+      <TopNav />
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-              <p className="text-red-700">Error loading data: {error}</p>
-            </div>
-          )}
+      {manifestError && (
+        <div className="max-w-3xl mx-auto mt-4 px-4">
+          <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl p-4 text-sm text-red-700 dark:text-red-300">
+            {manifestError}
+          </div>
+        </div>
+      )}
 
-          {!loading && !error && (
-            <>
-              {currentPage === 'home' && <Feed posts={posts} />}
-              {currentPage === 'profile' && <ProfilePage posts={posts} />}
-              {currentPage === 'friends' && <FriendsPage />}
-              {currentPage === 'photos' && <PhotosPage posts={posts} />}
-            </>
-          )}
+      <div className="max-w-[1440px] mx-auto px-3 md:px-4 pt-4 flex gap-5">
+        {!isFullWidth && <LeftSidebar />}
+
+        <main className="flex-1 min-w-0">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/groups/:slug" element={<GroupDetailPage />} />
+            <Route path="/friends" element={<FriendsPage />} />
+            <Route path="/photos" element={<PhotosPage />} />
+            <Route path="/watch" element={<WatchPage />} />
+            <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/messenger" element={<MessengerPage />} />
+            <Route path="/messenger/:threadId" element={<MessengerPage />} />
+            <Route path="/memories" element={<MemoriesPage />} />
+            <Route path="/pages" element={<PagesPage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/saved" element={<SavedPage />} />
+            <Route path="/activity" element={<ActivityLogPage />} />
+            <Route path="/search" element={<SearchPage />} />
+          </Routes>
         </main>
 
-        <RightSidebar posts={posts} />
+        {isHome && <RightSidebar />}
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

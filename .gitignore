@@ -30,3 +30,12 @@ dist-ssr
 
 # Build output
 build/
+
+# Personal Facebook Archive & Local Preprocessed Data (NEVER commit)
+Accounts-Center/
+.archive-dist/
+public/facebook-data.json
+
+# Cloudflare Wrangler local state & secrets
+.dev.vars
+.wrangler/

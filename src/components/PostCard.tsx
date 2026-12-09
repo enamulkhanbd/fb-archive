@@ -1,138 +1,238 @@
-import { ParsedPost } from '../types/facebook';
-import { USER_PROFILE } from '../utils/constants';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapPin, Calendar, ExternalLink, Sparkles, Globe, Users } from 'lucide-react';
+import { ArchivePost, GroupPost } from '../types/archive';
+import { useAuth } from '../context/AuthContext';
+import { formatFullDate, formatRelativeTime } from '../utils/format';
+import Avatar from './Avatar';
+import { LightboxItem } from './MediaLightbox';
 
 interface PostCardProps {
-  post: ParsedPost;
-  onPhotoClick?: (imageUri: string) => void;
+  post: ArchivePost | GroupPost;
+  onOpenLightbox?: (items: LightboxItem[], index: number) => void;
 }
 
-export default function PostCard({ post, onPhotoClick }: PostCardProps) {
-  const [showComments, setShowComments] = useState(false);
+function isGroupPost(post: ArchivePost | GroupPost): post is GroupPost {
+  return 'groupName' in post;
+}
+
+export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
+  const { manifest } = useAuth();
+  const [expanded, setExpanded] = useState(false);
+
+  const authorName = manifest?.profile.name || 'Enamul Khan';
+  const authorAvatar = manifest?.profile.avatar || '';
+
+  const text = post.text || '';
+  const isLong = text.length > 420;
+  const displayText = isLong && !expanded ? `${text.slice(0, 420)}...` : text;
+
+  const media = post.media || [];
+  const visibleMedia = media.slice(0, 4);
+  const extraCount = media.length - 4;
+
+  const openMediaAt = (idx: number) => {
+    if (!onOpenLightbox) return;
+    const items: LightboxItem[] = media.map(m => ({
+      uri: m.uri,
+      type: m.type,
+      caption: m.description || text.slice(0, 160),
+      timestamp: post.timestamp,
+    }));
+    onOpenLightbox(items, idx);
+  };
+
+  const groupPost = isGroupPost(post);
 
   return (
-    <article className="bg-white rounded-lg shadow-sm mb-4 overflow-hidden">
-      {/* Post Header */}
-      <div className="px-4 py-3 border-b border-fb-gray">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src={USER_PROFILE.avatar}
-              alt={USER_PROFILE.name}
-              className="w-10 h-10 rounded-full"
-            />
-            <div>
-              <p className="font-bold text-fb-text text-sm">{USER_PROFILE.name}</p>
-              <p className="text-xs text-fb-text-light">{post.timeAgo}</p>
-            </div>
+    <article className="fb-card mb-4 overflow-hidden">
+      {/* Header */}
+      <div className="px-4 pt-3.5 pb-2.5 flex items-start gap-3">
+        <Link to="/profile">
+          <Avatar src={authorAvatar} name={authorName} size="md" />
+        </Link>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center flex-wrap gap-1 text-[15px] leading-snug">
+            <Link
+              to="/profile"
+              className="font-semibold text-fb-text dark:text-fb-dm-text hover:underline"
+            >
+              {authorName}
+            </Link>
+            {groupPost && (
+              <>
+                <span className="text-fb-text-light dark:text-fb-dm-text-light">▸</span>
+                <Link
+                  to={`/groups/${post.groupSlug}`}
+                  className="font-semibold text-fb-text dark:text-fb-dm-text hover:underline inline-flex items-center gap-1"
+                >
+                  <Users className="w-3.5 h-3.5 text-fb-blue shrink-0" />
+                  <span className="truncate max-w-[260px]">{post.groupName}</span>
+                </Link>
+              </>
+            )}
           </div>
-          <button className="text-fb-text-light hover:text-fb-text">
-            <span className="text-2xl leading-none">⋯</span>
-          </button>
+          <div className="flex items-center gap-1.5 text-xs text-fb-text-light dark:text-fb-dm-text-light mt-0.5">
+            <span title={formatFullDate(post.timestamp)}>{formatFullDate(post.timestamp)}</span>
+            {post.timestamp > 0 && (
+              <>
+                <span>·</span>
+                <span>{formatRelativeTime(post.timestamp)}</span>
+              </>
+            )}
+            <span>·</span>
+            <Globe className="w-3 h-3" />
+          </div>
         </div>
       </div>
 
-      {/* Post Content */}
-      <div className="px-4 py-3">
-        {post.isMemory && (
-          <div className="bg-blue-50 border-l-4 border-fb-blue px-3 py-2 mb-3 rounded text-xs text-fb-blue font-medium">
-            🎂 Memories: {post.date}
-          </div>
-        )}
-        
-        <p className="text-fb-text text-sm leading-relaxed whitespace-pre-wrap break-words">
-          {post.text}
-        </p>
+      {/* Memory Banner */}
+      {!groupPost && post.isMemory && (
+        <div className="mx-4 mb-2.5 px-3 py-2 rounded-lg bg-fb-light dark:bg-fb-blue/15 text-fb-blue text-xs font-semibold flex items-center gap-1.5">
+          <Sparkles className="w-4 h-4" />
+          <span>Shared a Memory</span>
+        </div>
+      )}
 
-        {/* Places */}
-        {post.places.length > 0 && (
-          <div className="mt-3 space-y-1">
-            {post.places.map((place, idx) => (
-              <div key={idx} className="text-xs text-fb-blue">
-                📍 {place.name}{place.address && ` · ${place.address}`}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Events */}
-        {post.events.length > 0 && (
-          <div className="mt-3 space-y-1">
-            {post.events.map((event, idx) => (
-              <div key={idx} className="text-xs text-fb-blue">
-                📅 {event.name}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Images Grid */}
-      {post.images.length > 0 && (
-        <div className={`bg-fb-gray ${
-          post.images.length === 1 ? '' : 
-          post.images.length === 2 ? 'grid grid-cols-2' :
-          'grid grid-cols-2'
-        }`}>
-          {post.images.map((image, idx) => (
-            <div
-              key={idx}
-              className="relative overflow-hidden bg-black group cursor-pointer"
-              style={{ aspectRatio: '1' }}
-              onClick={() => onPhotoClick?.(image)}
+      {/* Body Text */}
+      {text && (
+        <div className="px-4 pb-3">
+          <p className="text-[15px] text-fb-text dark:text-fb-dm-text leading-relaxed whitespace-pre-wrap break-words">
+            {displayText}
+          </p>
+          {isLong && (
+            <button
+              onClick={() => setExpanded(e => !e)}
+              className="mt-1 text-sm font-semibold text-fb-text-light dark:text-fb-dm-text-light hover:underline"
             >
-              <img
-                src={image}
-                alt={`Post image ${idx + 1}`}
-                className="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23f0f2f5" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%2365676b" text-anchor="middle" dominant-baseline="middle"%3EImage not found%3C/text%3E%3C/svg%3E';
-                }}
-              />
-              <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-10 transition-opacity"></div>
+              {expanded ? 'See less' : 'See more'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Places & Events */}
+      {!groupPost && (post.places.length > 0 || post.events.length > 0) && (
+        <div className="px-4 pb-3 space-y-1.5">
+          {post.places.map((pl, idx) => (
+            <div
+              key={`pl-${idx}`}
+              className="flex items-center gap-1.5 text-xs font-medium text-fb-blue bg-fb-light/60 dark:bg-fb-blue/10 px-2.5 py-1.5 rounded-lg w-fit"
+            >
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {pl.name}
+                {pl.address ? ` · ${pl.address}` : ''}
+              </span>
+            </div>
+          ))}
+          {post.events.map((ev, idx) => (
+            <div
+              key={`ev-${idx}`}
+              className="flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 px-2.5 py-1.5 rounded-lg w-fit"
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>{ev.name}</span>
             </div>
           ))}
         </div>
       )}
 
-      {/* Post Footer - Like, Comment, Share */}
-      <div className="px-4 py-3 border-t border-fb-gray">
-        <div className="flex gap-2 mb-3 text-xs text-fb-text-light">
-          <span>👍 0</span>
-          <span>💬 0</span>
+      {/* External Links */}
+      {post.links && post.links.length > 0 && (
+        <div className="px-4 pb-3 space-y-2">
+          {post.links.map((lk, idx) => (
+            <a
+              key={`lk-${idx}`}
+              href={lk.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-fb-gray dark:bg-fb-dm-hover hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-fb-text dark:text-fb-dm-text truncate">
+                  {lk.name || lk.url}
+                </p>
+                <p className="text-[11px] text-fb-text-light dark:text-fb-dm-text-light truncate">
+                  {lk.url}
+                </p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-fb-text-light shrink-0" />
+            </a>
+          ))}
         </div>
-        
-        <div className="flex gap-1 border-t border-fb-gray pt-2">
-          <button className="flex-1 py-2 text-center text-sm text-fb-text-light hover:bg-fb-gray rounded font-medium transition-colors">
-            👍 Like
-          </button>
-          <button
-            onClick={() => setShowComments(!showComments)}
-            className="flex-1 py-2 text-center text-sm text-fb-text-light hover:bg-fb-gray rounded font-medium transition-colors"
-          >
-            💬 Comment
-          </button>
-          <button className="flex-1 py-2 text-center text-sm text-fb-text-light hover:bg-fb-gray rounded font-medium transition-colors">
-            ↗️ Share
-          </button>
-        </div>
+      )}
 
-        {/* Comments Section (Collapsed) */}
-        {showComments && (
-          <div className="mt-3 pt-3 border-t border-fb-gray">
-            <div className="text-xs text-fb-text-light text-center py-2 bg-fb-gray rounded">
-              No comments yet
-            </div>
-            <div className="mt-3">
-              <input
-                type="text"
-                placeholder="Write a comment..."
-                className="w-full text-sm px-3 py-2 bg-fb-gray rounded-full focus:outline-none focus:ring-2 focus:ring-fb-blue"
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Media Collage */}
+      {media.length > 0 && (
+        <div
+          className={`bg-black/5 dark:bg-black/30 ${
+            visibleMedia.length === 1
+              ? 'grid grid-cols-1'
+              : visibleMedia.length === 2
+              ? 'grid grid-cols-2 gap-0.5'
+              : visibleMedia.length === 3
+              ? 'grid grid-cols-2 gap-0.5'
+              : 'grid grid-cols-2 gap-0.5'
+          }`}
+        >
+          {visibleMedia.map((item, idx) => {
+            const isSpanTwo = visibleMedia.length === 3 && idx === 0;
+            const showOverflow = idx === 3 && extraCount > 0;
+
+            if (item.type === 'video') {
+              return (
+                <div
+                  key={idx}
+                  className={`relative bg-black ${isSpanTwo ? 'col-span-2' : ''}`}
+                >
+                  <video
+                    src={item.uri}
+                    controls
+                    preload="metadata"
+                    className="w-full max-h-[520px] object-contain"
+                  />
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={idx}
+                onClick={() => openMediaAt(idx)}
+                className={`relative overflow-hidden bg-black/10 dark:bg-black/40 cursor-pointer group ${
+                  isSpanTwo ? 'col-span-2 aspect-[16/9]' : visibleMedia.length === 1 ? 'max-h-[560px]' : 'aspect-square'
+                }`}
+              >
+                <img
+                  src={item.uri}
+                  alt={item.description || `Post media ${idx + 1}`}
+                  loading="lazy"
+                  className={`w-full h-full ${
+                    visibleMedia.length === 1 ? 'object-contain max-h-[560px] mx-auto bg-black/5 dark:bg-black/40' : 'object-cover'
+                  } group-hover:brightness-95 transition`}
+                  onError={e => {
+                    (e.target as HTMLImageElement).src =
+                      'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23e4e6eb" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-size="14" fill="%2365676b" text-anchor="middle" dominant-baseline="middle"%3EMedia unavailable%3C/text%3E%3C/svg%3E';
+                  }}
+                />
+                {showOverflow && (
+                  <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-white text-3xl font-bold">
+                    +{extraCount}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Subtle Archive Footer */}
+      {!text && media.length === 0 && post.title && (
+        <div className="px-4 pb-3 text-sm text-fb-text-light dark:text-fb-dm-text-light italic">
+          {post.title}
+        </div>
+      )}
     </article>
   );
 }
