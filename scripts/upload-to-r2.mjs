@@ -8,8 +8,9 @@ const execFileAsync = promisify(execFile);
 const ROOT = process.cwd();
 const BUCKET = process.env.R2_BUCKET || 'fb-archive-data';
 const PREFIX = process.env.R2_PREFIX || 'facebook';
-const CONCURRENCY = Number(process.env.R2_CONCURRENCY || 6);
+const CONCURRENCY = Number(process.env.R2_CONCURRENCY || 12);
 const ONLY_DATA = process.argv.includes('--data-only');
+const ONLY_MEDIA = process.argv.includes('--media-only');
 const DRY_RUN = process.argv.includes('--dry-run');
 
 const DATA_DIR = path.join(ROOT, '.archive-dist', 'data');
@@ -24,7 +25,7 @@ const MEDIA_EXTENSIONS = new Set([
 ]);
 
 const CONTENT_TYPES = {
-  '.json': 'application/json; charset=utf-8',
+  '.json': 'application/json',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
@@ -77,10 +78,10 @@ async function uploadOne(item) {
 
   if (DRY_RUN) return;
 
-  const isWin = process.platform === 'win32';
-  const cmd = isWin ? 'npx.cmd' : 'npx';
-  await execFileAsync(cmd, [
-    'wrangler',
+  const wranglerBin = path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  const cmd = process.execPath;
+  const args = [
+    wranglerBin,
     'r2',
     'object',
     'put',
@@ -90,7 +91,21 @@ async function uploadOne(item) {
     '--content-type',
     contentType,
     '--remote',
-  ]);
+  ];
+
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await execFileAsync(cmd, args);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) {
+        await new Promise(r => setTimeout(r, attempt * 1500));
+      }
+    }
+  }
+  throw lastErr;
 }
 
 async function main() {
@@ -99,10 +114,12 @@ async function main() {
     process.exit(1);
   }
 
-  const dataFiles = walkFiles(DATA_DIR, f => f.endsWith('.json')).map(f => ({
-    ...f,
-    key: `${PREFIX}/data/${f.rel}`,
-  }));
+  const dataFiles = ONLY_MEDIA
+    ? []
+    : walkFiles(DATA_DIR, f => f.endsWith('.json')).map(f => ({
+        ...f,
+        key: `${PREFIX}/data/${f.rel}`,
+      }));
 
   const mediaFiles = ONLY_DATA
     ? []
