@@ -11,6 +11,7 @@
     "preprocess": "node scripts/preprocess-archive.mjs",
     "upload:r2": "node scripts/upload-to-r2.mjs",
     "upload:r2:data": "node scripts/upload-to-r2.mjs --data-only",
+    "set-password": "node scripts/set-password.mjs",
     "deploy": "npm run build && npx wrangler deploy"
   },
   "dependencies": {
