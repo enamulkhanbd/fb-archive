@@ -9,7 +9,7 @@
 
   body {
     @apply bg-fb-gray text-fb-text dark:bg-fb-dm-bg dark:text-fb-dm-text antialiased;
-    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Bengali', sans-serif;
   }
 }
 

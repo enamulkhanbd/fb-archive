@@ -27,7 +27,7 @@ export default {
         'fb-dm-text-light': '#B0B3B8',
       },
       fontFamily: {
-        'sans': ['Segoe UI', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        'sans': ['Segoe UI', 'Helvetica Neue', 'Helvetica', 'Arial', 'Noto Sans Bengali', 'sans-serif'],
       },
       boxShadow: {
         'fb-card': '0 1px 2px rgba(0, 0, 0, 0.1)',
