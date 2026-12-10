@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-fb-gray text-fb-text dark:bg-fb-dm-bg dark:text-fb-dm-text antialiased;
+    @apply bg-fb-gray text-fb-text dark:bg-fb-dm-bg dark:text-fb-dm-text antialiased overflow-x-hidden;
     font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Bengali', sans-serif;
   }
 }
@@ -53,6 +53,15 @@
   .fb-icon-btn {
     @apply w-10 h-10 rounded-full bg-fb-gray-hover hover:bg-fb-gray-dark dark:bg-fb-dm-hover dark:hover:bg-fb-dm-border flex items-center justify-center text-fb-text dark:text-fb-dm-text transition-colors;
   }
+}
+
+/* Hide scrollbar on horizontal mobile tab/pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom sleek scrollbar */

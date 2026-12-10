@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatFullDate } from '../utils/format';
 
@@ -25,6 +25,21 @@ export default function MediaLightbox({
   const current = items[index];
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
+  const touchStartX = useRef<number | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 50) return;
+    if (delta > 0 && hasPrev) onChangeIndex(index - 1);
+    if (delta < 0 && hasNext) onChangeIndex(index + 1);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,8 +105,10 @@ export default function MediaLightbox({
 
       {/* Media Content */}
       <div
-        className="max-w-5xl max-h-[85vh] w-full px-12 flex flex-col items-center justify-center"
+        className="max-w-5xl max-h-[85vh] w-full px-2 sm:px-14 flex flex-col items-center justify-center"
         onClick={e => e.stopPropagation()}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
         {current.type === 'video' ? (
           <video

@@ -18,6 +18,8 @@ import {
   Image as ImageIcon,
   Activity,
   ChevronDown,
+  Download,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -26,6 +28,11 @@ import { ArchiveNotification } from '../../types/archive';
 import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 export default function TopNav() {
   const { manifest, authEnabled, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -33,7 +40,27 @@ export default function TopNav() {
 
   const [query, setQuery] = useState('');
   const [openMenu, setOpenMenu] = useState<'none' | 'notifications' | 'profile'>('none');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+    setOpenMenu('none');
+  };
 
   const { data: notifications } = useArchiveData<ArchiveNotification[]>(
     openMenu === 'notifications' ? 'activity/notifications.json' : null
@@ -163,7 +190,7 @@ export default function TopNav() {
 
             {/* Notifications Popover */}
             {openMenu === 'notifications' && (
-              <div className="absolute right-0 top-12 w-80 sm:w-96 max-h-[75vh] overflow-y-auto fb-card shadow-fb-popover p-3 z-50">
+              <div className="absolute right-0 top-12 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] overflow-y-auto fb-card shadow-fb-popover p-3 z-50">
                 <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-fb-gray-hover dark:border-fb-dm-border">
                   <h3 className="font-bold text-lg text-fb-text dark:text-fb-dm-text">
                     Notifications
@@ -206,7 +233,7 @@ export default function TopNav() {
 
             {/* Profile Popover */}
             {openMenu === 'profile' && (
-              <div className="absolute right-0 top-12 w-80 fb-card shadow-fb-popover p-3 z-50 space-y-2">
+              <div className="absolute right-0 top-12 w-[calc(100vw-1.5rem)] sm:w-80 fb-card shadow-fb-popover p-3 z-50 space-y-2">
                 <Link
                   to="/profile"
                   onClick={() => setOpenMenu('none')}
@@ -237,11 +264,24 @@ export default function TopNav() {
                     </span>
                   </button>
 
+                  {installPrompt && (
+                    <button
+                      onClick={handleInstallPwa}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-fb-light dark:bg-fb-blue/20 text-fb-blue text-sm font-semibold transition-colors hover:opacity-90"
+                    >
+                      <span className="w-9 h-9 rounded-full bg-fb-blue text-white flex items-center justify-center">
+                        <Download className="w-5 h-5" />
+                      </span>
+                      <span>Install App (PWA)</span>
+                    </button>
+                  )}
+
                   {/* Quick links for mobile convenience */}
                   <div className="md:hidden border-t border-fb-gray-hover dark:border-fb-dm-border pt-1 space-y-0.5">
                     {[
                       { to: '/memories', label: 'Memories', icon: Clock },
                       { to: '/photos', label: 'Photos & Albums', icon: ImageIcon },
+                      { to: '/stories', label: 'Stories Archive', icon: Sparkles },
                       { to: '/saved', label: 'Saved', icon: Bookmark },
                       { to: '/events', label: 'Events', icon: Calendar },
                       { to: '/activity', label: 'Activity Log', icon: Activity },
@@ -282,8 +322,8 @@ export default function TopNav() {
         </div>
       </header>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 h-14 bg-white dark:bg-fb-dm-card border-t border-black/10 dark:border-fb-dm-border flex items-center justify-around px-1">
+      {/* Mobile Bottom Nav (with iOS safe-area inset) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-fb-dm-card/95 backdrop-blur-md border-t border-black/10 dark:border-fb-dm-border flex items-center justify-around px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         {centerTabs.map(tab => {
           const Icon = tab.icon;
           return (

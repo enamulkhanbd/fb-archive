@@ -29,7 +29,7 @@ export default function PageHeader<T extends string = string>({
   onTabChange,
 }: PageHeaderProps<T>) {
   return (
-    <div className="fb-card px-5 pt-5 pb-0 mb-4 overflow-hidden">
+    <div className="fb-card px-4 sm:px-5 pt-4 sm:pt-5 pb-0 mb-4 overflow-hidden">
       <div className={`flex flex-wrap items-center justify-between gap-3 ${tabs?.length ? 'pb-4' : 'pb-5'}`}>
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${iconBgClass}`}>
@@ -49,7 +49,7 @@ export default function PageHeader<T extends string = string>({
       </div>
 
       {tabs && tabs.length > 0 && onTabChange && (
-        <div className="flex gap-1 overflow-x-auto border-t fb-divider pt-1 -mx-1 px-1">
+        <div className="flex gap-1 overflow-x-auto no-scrollbar border-t fb-divider pt-1 -mx-1 px-1">
           {tabs.map(t => {
             const isActive = t.id === activeTab;
             return (

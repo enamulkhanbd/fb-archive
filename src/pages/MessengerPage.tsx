@@ -77,7 +77,7 @@ export default function MessengerPage() {
   }, [activeThread, chatSearch]);
 
   return (
-    <div className="max-w-6xl mx-auto h-[calc(100vh-8.5rem)] md:h-[calc(100vh-5.5rem)]">
+    <div className="max-w-6xl mx-auto h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-5.5rem)]">
       <div className="fb-card h-full overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Pane: Thread List */}
         <aside
@@ -187,11 +187,11 @@ export default function MessengerPage() {
           ) : (
             <>
               {/* Chat Header */}
-              <div className="px-4 py-3 border-b fb-divider flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="px-3 sm:px-4 py-3 border-b fb-divider flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                   <button
                     onClick={() => navigate('/messenger')}
-                    className="md:hidden fb-icon-btn !w-9 !h-9"
+                    className="md:hidden fb-icon-btn !w-9 !h-9 shrink-0"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
@@ -206,7 +206,7 @@ export default function MessengerPage() {
                   </div>
                 </div>
 
-                <div className="relative w-36 sm:w-52">
+                <div className="relative w-full sm:w-52">
                   <Search className="w-3.5 h-3.5 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"

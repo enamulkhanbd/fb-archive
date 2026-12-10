@@ -23,6 +23,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#242526' : '#FFFFFF');
+    }
     localStorage.setItem('fb-archive-theme', theme);
   }, [theme]);
 
