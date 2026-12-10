@@ -28,7 +28,7 @@ import SearchPage from './pages/SearchPage';
 
 const styles = stylex.create({
   loadingScreen: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     backgroundColor: colorVars['--color-background-body'],
     display: 'flex',
     flexDirection: 'column',
@@ -37,7 +37,7 @@ const styles = stylex.create({
     gap: '12px',
   },
   appRoot: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
     backgroundColor: colorVars['--color-background-body'],
     color: colorVars['--color-text-primary'],
   },
@@ -50,7 +50,7 @@ const styles = stylex.create({
   fullBleedMain: {
     width: '100%',
     paddingBottom: {
-      default: '68px',
+      default: 'calc(68px + env(safe-area-inset-bottom))',
       '@media (min-width: 768px)': '24px',
     },
   },
@@ -63,7 +63,7 @@ const styles = stylex.create({
     },
     paddingTop: '16px',
     paddingBottom: {
-      default: '68px',
+      default: 'calc(68px + env(safe-area-inset-bottom))',
       '@media (min-width: 768px)': '24px',
     },
     display: 'flex',

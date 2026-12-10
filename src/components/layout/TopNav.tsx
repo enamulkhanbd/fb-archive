@@ -43,7 +43,8 @@ const styles = stylex.create({
     position: 'sticky',
     top: 0,
     zIndex: 50,
-    height: '56px',
+    height: 'calc(56px + env(safe-area-inset-top))',
+    paddingTop: 'env(safe-area-inset-top)',
     backgroundColor: colorVars['--color-background-surface'],
     boxShadow: shadowVars['--shadow-low'],
     borderBottomWidth: '1px',
@@ -55,7 +56,7 @@ const styles = stylex.create({
     },
   },
   headerInner: {
-    height: '100%',
+    height: '56px',
     maxWidth: '1440px',
     marginInline: 'auto',
     display: 'flex',
@@ -109,7 +110,10 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: colorVars['--color-background-muted'],
     color: colorVars['--color-text-primary'],
-    fontSize: '15px',
+    fontSize: {
+      default: '16px',
+      '@media (min-width: 768px)': '15px',
+    },
     outline: 'none',
   },
   centerNav: {

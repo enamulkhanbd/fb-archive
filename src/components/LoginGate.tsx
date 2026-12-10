@@ -40,7 +40,8 @@ const ARCHIVE_SECTIONS = [
 
 const styles = stylex.create({
   page: {
-    minHeight: '100vh',
+    minHeight: '100dvh',
+    paddingTop: 'env(safe-area-inset-top)',
     backgroundColor: colorVars['--color-background-body'],
   },
   mainSection: {
@@ -140,7 +141,8 @@ const styles = stylex.create({
     maxWidth: '980px',
     width: '100%',
     marginInline: 'auto',
-    paddingBlock: '20px',
+    paddingTop: '20px',
+    paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
     paddingInline: '20px',
   },
 });

@@ -1,10 +1,18 @@
-const CACHE_NAME = 'fb-archive-shell-v1';
+const CACHE_NAME = 'fb-archive-shell-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      cache.addAll(['/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']).catch(() => {})
+      cache
+        .addAll([
+          '/',
+          '/index.html',
+          '/manifest.webmanifest',
+          '/icons/icon-192.png',
+          '/icons/icon-512.png',
+        ])
+        .catch(() => {})
     )
   );
 });
@@ -46,10 +54,19 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for HTML navigations so deploys update immediately
+  // Network-first for HTML navigations so deploys update immediately,
+  // while keeping /index.html cached for offline standalone launches
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('/index.html', copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match('/index.html').then(res => res || caches.match('/')))
     );
   }
 });
