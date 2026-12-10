@@ -6,6 +6,8 @@ import stylex from '@stylexjs/unplugin';
 
 const DATA_ROOT = path.resolve(process.cwd(), '.archive-dist', 'data');
 const MEDIA_ROOT = path.resolve(process.cwd(), 'Accounts-Center');
+const HAS_LOCAL_ARCHIVE = fs.existsSync(DATA_ROOT) && fs.existsSync(MEDIA_ROOT);
+const REMOTE_R2_ORIGIN = process.env.VITE_R2_ORIGIN || 'https://fb.enamulkhan.com';
 
 function guessContentType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
@@ -114,10 +116,22 @@ export default defineConfig({
   plugins: [
     stylex.vite(),
     react(),
-    localArchiveApiPlugin(),
+    ...(HAS_LOCAL_ARCHIVE ? [localArchiveApiPlugin()] : []),
   ],
   server: {
     port: 3000,
     open: false,
+    ...(!HAS_LOCAL_ARCHIVE
+      ? {
+          proxy: {
+            '/api': {
+              target: REMOTE_R2_ORIGIN,
+              changeOrigin: true,
+              secure: true,
+              cookieDomainRewrite: '',
+            },
+          },
+        }
+      : {}),
   },
 });
