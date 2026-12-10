@@ -1,13 +1,80 @@
 import { useState, useMemo } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Flag, Search, ExternalLink } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { PagesData } from '../types/archive';
+import type { PagesData } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PageHeader from '../components/ui/PageHeader';
 import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 60;
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+  },
+  searchWrap: {
+    position: 'relative',
+    width: {
+      default: '100%',
+      '@media (min-width: 640px)': '240px',
+    },
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '11px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '36px',
+    paddingLeft: '34px',
+    paddingRight: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '13px',
+    outline: 'none',
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 640px)': 'repeat(2, 1fr)',
+      '@media (min-width: 1024px)': 'repeat(3, 1fr)',
+    },
+    gap: '12px',
+  },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  extLink: {
+    color: {
+      default: colorVars['--color-icon-secondary'],
+      ':hover': colorVars['--color-accent'],
+    },
+    display: 'flex',
+    flexShrink: 0,
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '24px',
+  },
+});
 
 export default function PagesPage() {
   const { data, loading } = useArchiveData<PagesData>('pages/index.json');
@@ -23,10 +90,10 @@ export default function PagesPage() {
   }, [data, tab, query]);
 
   return (
-    <div className="max-w-[1000px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Flag className="w-6 h-6" />}
-        iconBgClass="bg-orange-100 dark:bg-orange-950/50 text-orange-500"
+        icon={<Flag size={22} />}
+        tone="orange"
         title="Pages"
         subtitle={`${formatCount(data?.liked.length || 0)} liked · ${formatCount(data?.followed.length || 0)} followed · ${formatCount(data?.owned.length || 0)} your pages`}
         tabs={[
@@ -40,17 +107,20 @@ export default function PagesPage() {
           setVisible(PAGE_SIZE);
         }}
         actions={
-          <div className="relative w-full sm:w-60">
-            <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div {...stylex.props(styles.searchWrap)}>
+            <span {...stylex.props(styles.searchIcon)}>
+              <Search size={15} />
+            </span>
             <input
-              type="text"
+              type="search"
               value={query}
               onChange={e => {
                 setQuery(e.target.value);
                 setVisible(PAGE_SIZE);
               }}
               placeholder="Search pages..."
-              className="fb-input pl-9 pr-3"
+              aria-label="Search pages"
+              {...stylex.props(styles.searchInput)}
             />
           </div>
         }
@@ -60,47 +130,51 @@ export default function PagesPage() {
         <GridSkeleton count={12} />
       ) : list.length === 0 ? (
         <EmptyState
-          icon={<Flag className="w-6 h-6" />}
+          icon={<Flag size={24} />}
           title="No pages found"
           description={query ? `No matches for "${query}".` : 'No pages in this tab.'}
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div {...stylex.props(styles.grid)}>
             {list.slice(0, visible).map((p, idx) => (
-              <div key={`${p.name}-${idx}`} className="fb-card p-3.5 flex items-center gap-3">
-                <Avatar name={p.name} size="md" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text truncate">
-                    {p.name}
-                  </p>
-                  {p.timestamp > 0 && (
-                    <p className="text-xs fb-muted">{formatShortDate(p.timestamp)}</p>
+              <Card key={`${p.name}-${idx}`} padding={3} elevation="low">
+                <div {...stylex.props(styles.row)}>
+                  <Avatar name={p.name} size="md" />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">
+                      {p.name}
+                    </Text>
+                    {p.timestamp > 0 && (
+                      <Text size="xsm" color="secondary" display="block">
+                        {formatShortDate(p.timestamp)}
+                      </Text>
+                    )}
+                  </div>
+                  {p.url && (
+                    <a
+                      href={p.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Original Facebook URL"
+                      {...stylex.props(styles.extLink)}
+                    >
+                      <ExternalLink size={16} />
+                    </a>
                   )}
                 </div>
-                {p.url && (
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="fb-muted hover:text-fb-blue transition-colors"
-                    title="Original Facebook URL"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                )}
-              </div>
+              </Card>
             ))}
           </div>
 
           {visible < list.length && (
-            <div className="text-center mt-6">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More (${formatCount(list.length - visible)} remaining)`}
                 onClick={() => setVisible(v => v + PAGE_SIZE)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More ({formatCount(list.length - visible)} remaining)
-              </button>
+              />
             </div>
           )}
         </>

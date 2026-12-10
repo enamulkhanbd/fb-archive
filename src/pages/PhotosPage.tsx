@@ -1,11 +1,111 @@
 import { useState, useEffect } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, FolderOpen, Image as ImageIcon } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
-import { ArchiveAlbum, ArchivePhoto } from '../types/archive';
+import type { ArchiveAlbum, ArchivePhoto } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import PageHeader from '../components/ui/PageHeader';
 import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+  },
+  photoGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, 1fr)',
+      '@media (min-width: 640px)': 'repeat(3, 1fr)',
+      '@media (min-width: 768px)': 'repeat(4, 1fr)',
+      '@media (min-width: 1024px)': 'repeat(5, 1fr)',
+    },
+    gap: '6px',
+  },
+  photoTile: {
+    position: 'relative',
+    aspectRatio: '1 / 1',
+    borderRadius: radiusVars['--radius-element'],
+    overflow: 'hidden',
+    backgroundColor: 'rgba(0, 0, 0, 0.12)',
+    cursor: 'pointer',
+  },
+  photoImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  photoDateBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: '6px',
+    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent)',
+    fontSize: '11px',
+    color: '#FFFFFF',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  albumGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, 1fr)',
+      '@media (min-width: 640px)': 'repeat(3, 1fr)',
+      '@media (min-width: 768px)': 'repeat(4, 1fr)',
+    },
+    gap: '14px',
+  },
+  albumBtn: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    textAlign: 'left',
+    cursor: 'pointer',
+    width: '100%',
+  },
+  albumCover: {
+    aspectRatio: '1 / 1',
+    backgroundColor: colorVars['--color-background-muted'],
+    overflow: 'hidden',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: colorVars['--color-icon-secondary'],
+  },
+  albumDetailStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  albumDetailHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  albumDetailGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, 1fr)',
+      '@media (min-width: 640px)': 'repeat(3, 1fr)',
+      '@media (min-width: 768px)': 'repeat(4, 1fr)',
+    },
+    gap: '8px',
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '20px',
+  },
+});
 
 export default function PhotosPage() {
   const [tab, setTab] = useState<'photos' | 'albums'>('photos');
@@ -39,15 +139,15 @@ export default function PhotosPage() {
   const hasMore = photosIndex ? page < photosIndex.totalPages : false;
 
   return (
-    <div className="max-w-[1000px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<ImageIcon className="w-6 h-6" />}
-        iconBgClass="bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+        icon={<ImageIcon size={22} />}
+        tone="green"
         title="Photos"
         subtitle={`${formatCount(photosIndex?.total || 0)} photos across your archive`}
         tabs={[
-          { id: 'photos', label: 'Your Photos', icon: <ImageIcon className="w-4 h-4" /> },
-          { id: 'albums', label: 'Albums', icon: <FolderOpen className="w-4 h-4" /> },
+          { id: 'photos', label: 'Your Photos', icon: <ImageIcon size={16} /> },
+          { id: 'albums', label: 'Albums', icon: <FolderOpen size={16} /> },
         ]}
         activeTab={tab}
         onTabChange={next => {
@@ -56,11 +156,10 @@ export default function PhotosPage() {
         }}
       />
 
-      {/* YOUR PHOTOS GRID */}
       {tab === 'photos' && (
         <>
-          <div className="fb-card p-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5">
+          <Card padding={3} elevation="low">
+            <div {...stylex.props(styles.photoGrid)}>
               {photos.map((ph, idx) => (
                 <div
                   key={`${ph.uri}-${idx}`}
@@ -75,104 +174,109 @@ export default function PhotosPage() {
                       index: idx,
                     })
                   }
-                  className="relative aspect-square rounded-lg overflow-hidden bg-black/10 dark:bg-black/40 cursor-pointer group"
+                  {...stylex.props(styles.photoTile)}
                 >
                   <img
                     src={ph.uri}
                     alt={ph.description || 'Photo'}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    {...stylex.props(styles.photoImg)}
                     onError={e => {
                       (e.target as HTMLImageElement).src =
                         'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"%3E%3Crect fill="%23333" width="200" height="200"/%3E%3C/svg%3E';
                     }}
                   />
-                  <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                    <p className="text-[11px] text-white truncate">{formatShortDate(ph.timestamp)}</p>
-                  </div>
+                  <div {...stylex.props(styles.photoDateBar)}>{formatShortDate(ph.timestamp)}</div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
 
           {hasMore && (
-            <div className="text-center mt-5">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                isLoading={loadingMore}
+                label={
+                  loadingMore
+                    ? 'Loading...'
+                    : `Load More Photos (${photos.length} / ${formatCount(photosIndex?.total || 0)})`
+                }
                 onClick={() => setPage(p => p + 1)}
-                disabled={loadingMore}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                {loadingMore
-                  ? 'Loading...'
-                  : `Load More Photos (${photos.length} / ${formatCount(photosIndex?.total || 0)})`}
-              </button>
+              />
             </div>
           )}
         </>
       )}
 
-      {/* ALBUMS VIEW */}
       {tab === 'albums' && !selectedAlbum && (
         albumsLoading ? (
-          <GridSkeleton count={8} cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4" />
+          <GridSkeleton count={8} />
         ) : !albums || albums.length === 0 ? (
-          <EmptyState icon={<FolderOpen className="w-6 h-6" />} title="No albums found" />
+          <EmptyState icon={<FolderOpen size={24} />} title="No albums found" />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          <div {...stylex.props(styles.albumGrid)}>
             {albums.map(album => (
               <button
                 key={album.id}
+                type="button"
                 onClick={() => setSelectedAlbum(album)}
-                className="fb-card overflow-hidden text-left group hover:shadow-md transition-shadow"
+                {...stylex.props(styles.albumBtn)}
               >
-                <div className="aspect-square bg-fb-gray dark:bg-fb-dm-hover overflow-hidden">
-                  {album.coverPhoto ? (
-                    <img
-                      src={album.coverPhoto}
-                      alt={album.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center fb-muted">
-                      <FolderOpen className="w-10 h-10" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <h3 className="font-semibold text-sm text-fb-text dark:text-fb-dm-text truncate">
-                    {album.name}
-                  </h3>
-                  <p className="text-xs fb-muted mt-0.5">
-                    {album.photoCount} {album.photoCount === 1 ? 'item' : 'items'}
-                  </p>
-                </div>
+                <Card padding={0} elevation="low" style={{ overflow: 'hidden' }}>
+                  <div {...stylex.props(styles.albumCover)}>
+                    {album.coverPhoto ? (
+                      <img
+                        src={album.coverPhoto}
+                        alt={album.name}
+                        loading="lazy"
+                        {...stylex.props(styles.photoImg)}
+                      />
+                    ) : (
+                      <FolderOpen size={40} />
+                    )}
+                  </div>
+                  <div style={{ padding: '12px' }}>
+                    <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">
+                      {album.name}
+                    </Text>
+                    <Text size="xsm" color="secondary" display="block">
+                      {album.photoCount} {album.photoCount === 1 ? 'item' : 'items'}
+                    </Text>
+                  </div>
+                </Card>
               </button>
             ))}
           </div>
         )
       )}
 
-      {/* SELECTED ALBUM DETAIL */}
       {tab === 'albums' && selectedAlbum && (
-        <div className="space-y-4">
-          <div className="fb-card p-4 flex items-center gap-3">
-            <button onClick={() => setSelectedAlbum(null)} className="fb-icon-btn">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h2 className="text-lg font-bold text-fb-text dark:text-fb-dm-text">
-                {selectedAlbum.name}
-              </h2>
-              <p className="text-xs fb-muted">
-                {selectedAlbum.photoCount} photos
-                {selectedAlbum.description ? ` · ${selectedAlbum.description}` : ''}
-              </p>
+        <div {...stylex.props(styles.albumDetailStack)}>
+          <Card padding={4} elevation="low">
+            <div {...stylex.props(styles.albumDetailHeader)}>
+              <Button
+                label="Back to albums"
+                variant="secondary"
+                isIconOnly
+                icon={<ArrowLeft size={18} />}
+                onClick={() => setSelectedAlbum(null)}
+              />
+              <div>
+                <Heading level={2} weight="bold">
+                  {selectedAlbum.name}
+                </Heading>
+                <Text size="xsm" color="secondary">
+                  {selectedAlbum.photoCount} photos
+                  {selectedAlbum.description ? ` · ${selectedAlbum.description}` : ''}
+                </Text>
+              </div>
             </div>
-          </div>
+          </Card>
 
-          <div className="fb-card p-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+          <Card padding={3} elevation="low">
+            <div {...stylex.props(styles.albumDetailGrid)}>
               {selectedAlbum.photos.map((ph, idx) => (
                 <div
                   key={ph.id}
@@ -187,18 +291,18 @@ export default function PhotosPage() {
                       index: idx,
                     })
                   }
-                  className="aspect-square rounded-lg overflow-hidden bg-black/10 dark:bg-black/40 cursor-pointer group"
+                  {...stylex.props(styles.photoTile)}
                 >
                   <img
                     src={ph.uri}
                     alt={ph.description || selectedAlbum.name}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    {...stylex.props(styles.photoImg)}
                   />
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </div>
       )}
 

@@ -1,70 +1,122 @@
+import * as stylex from '@stylexjs/stylex';
 import { Bookmark, ExternalLink, Folder } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { SavedData } from '../types/archive';
+import type { SavedData } from '../types/archive';
 import { formatFullDate } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  collectionsTitle: {
+    fontSize: '12px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: colorVars['--color-text-secondary'],
+    marginBottom: '12px',
+  },
+  collectionsWrap: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  collectionChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
+    paddingBlock: '8px',
+    paddingInline: '14px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    fontWeight: 600,
+  },
+  itemsStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  itemRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+});
 
 export default function SavedPage() {
   const { data, loading } = useArchiveData<SavedData>('saved/index.json');
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-4">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Bookmark className="w-6 h-6" />}
-        iconBgClass="bg-purple-100 dark:bg-purple-950/50 text-purple-500"
+        icon={<Bookmark size={22} />}
+        tone="purple"
         title="Saved"
         subtitle={`${data?.items.length || 0} saved items · ${data?.collections.length || 0} collections`}
       />
 
       {data && data.collections.length > 0 && (
-        <div className="fb-card p-4">
-          <h2 className="text-xs font-bold fb-muted uppercase tracking-wider mb-3">
-            Collections
-          </h2>
-          <div className="flex flex-wrap gap-2">
+        <Card padding={4} elevation="low">
+          <div {...stylex.props(styles.collectionsTitle)}>Collections</div>
+          <div {...stylex.props(styles.collectionsWrap)}>
             {data.collections.map(col => (
-              <div
-                key={col.id}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-fb-gray dark:bg-fb-dm-hover text-sm font-semibold"
-              >
-                <Folder className="w-4 h-4 text-purple-500" />
+              <div key={col.id} {...stylex.props(styles.collectionChip)}>
+                <Folder size={16} color="var(--color-icon-purple)" />
                 <span>{col.name}</span>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {loading ? (
         <PostSkeleton count={3} />
       ) : !data || data.items.length === 0 ? (
-        <EmptyState icon={<Bookmark className="w-6 h-6" />} title="No saved items" />
+        <EmptyState icon={<Bookmark size={24} />} title="No saved items" />
       ) : (
-        <div className="space-y-2.5">
+        <div {...stylex.props(styles.itemsStack)}>
           {data.items.map(item => (
-            <div key={item.id} className="fb-card p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text">
-                  {item.name || item.title}
-                </p>
-                {item.title && item.name && (
-                  <p className="text-xs fb-muted mt-0.5">{item.title}</p>
+            <Card key={item.id} padding={4} elevation="low">
+              <div {...stylex.props(styles.itemRow)}>
+                <div style={{ minWidth: 0 }}>
+                  <Text size="sm" weight="semibold" color="primary" display="block">
+                    {item.name || item.title}
+                  </Text>
+                  {item.title && item.name && (
+                    <Text size="xsm" color="secondary" display="block">
+                      {item.title}
+                    </Text>
+                  )}
+                  <Text size="xsm" color="secondary" display="block">
+                    {formatFullDate(item.timestamp)}
+                  </Text>
+                </div>
+                {item.url && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    icon={<ExternalLink size={14} />}
+                    label="Open"
+                  />
                 )}
-                <p className="text-xs fb-muted mt-1">{formatFullDate(item.timestamp)}</p>
               </div>
-              {item.url && (
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="fb-btn-secondary text-xs inline-flex items-center gap-1.5 shrink-0"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open</span>
-                </a>
-              )}
-            </div>
+            </Card>
           ))}
         </div>
       )}

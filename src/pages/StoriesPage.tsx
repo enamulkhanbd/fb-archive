@@ -1,13 +1,70 @@
 import { useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Sparkles } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { ArchiveStory } from '../types/archive';
+import type { ArchiveStory } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import PageHeader from '../components/ui/PageHeader';
 import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 40;
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, 1fr)',
+      '@media (min-width: 640px)': 'repeat(3, 1fr)',
+      '@media (min-width: 768px)': 'repeat(4, 1fr)',
+      '@media (min-width: 1024px)': 'repeat(5, 1fr)',
+    },
+    gap: '12px',
+  },
+  storyBtn: {
+    position: 'relative',
+    aspectRatio: '9 / 16',
+    borderRadius: radiusVars['--radius-page'],
+    overflow: 'hidden',
+    backgroundColor: '#000000',
+    boxShadow: shadowVars['--shadow-low'],
+    borderWidth: 0,
+    padding: 0,
+    cursor: 'pointer',
+  },
+  media: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  scrim: {
+    position: 'absolute',
+    inset: 0,
+    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent 55%)',
+  },
+  dateLabel: {
+    position: 'absolute',
+    bottom: '10px',
+    left: '10px',
+    right: '10px',
+    textAlign: 'left',
+    fontSize: '12px',
+    fontWeight: 600,
+    color: '#FFFFFF',
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '24px',
+  },
+});
 
 export default function StoriesPage() {
   const { data: stories, loading } = useArchiveData<ArchiveStory[]>('media/stories.json');
@@ -18,24 +75,25 @@ export default function StoriesPage() {
   const shown = list.slice(0, visible);
 
   return (
-    <div className="max-w-[1000px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Sparkles className="w-6 h-6" />}
-        iconBgClass="bg-pink-100 dark:bg-pink-950/50 text-pink-500"
+        icon={<Sparkles size={22} />}
+        tone="pink"
         title="Stories Archive"
         subtitle={`${formatCount(list.length)} archived stories`}
       />
 
       {loading ? (
-        <GridSkeleton count={10} cols="grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" />
+        <GridSkeleton count={10} />
       ) : list.length === 0 ? (
-        <EmptyState icon={<Sparkles className="w-6 h-6" />} title="No archived stories" />
+        <EmptyState icon={<Sparkles size={24} />} title="No archived stories" />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <div {...stylex.props(styles.grid)}>
             {shown.map((st, idx) => (
               <button
                 key={st.id}
+                type="button"
                 onClick={() =>
                   setLightbox({
                     items: shown.map(s => ({
@@ -47,39 +105,27 @@ export default function StoriesPage() {
                     index: idx,
                   })
                 }
-                className="relative aspect-[9/16] rounded-xl overflow-hidden bg-black group shadow-fb-card"
+                {...stylex.props(styles.storyBtn)}
               >
                 {st.type === 'video' ? (
-                  <video
-                    src={st.uri}
-                    muted
-                    preload="metadata"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
+                  <video src={st.uri} muted preload="metadata" {...stylex.props(styles.media)} />
                 ) : (
-                  <img
-                    src={st.uri}
-                    alt="Archived story"
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
+                  <img src={st.uri} alt="Archived story" loading="lazy" {...stylex.props(styles.media)} />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-                <span className="absolute bottom-2.5 left-2.5 right-2.5 text-left text-xs font-semibold text-white">
-                  {formatShortDate(st.timestamp)}
-                </span>
+                <div {...stylex.props(styles.scrim)} />
+                <span {...stylex.props(styles.dateLabel)}>{formatShortDate(st.timestamp)}</span>
               </button>
             ))}
           </div>
 
           {visible < list.length && (
-            <div className="text-center mt-6">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More Stories (${formatCount(list.length - visible)} remaining)`}
                 onClick={() => setVisible(c => c + PAGE_SIZE)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More Stories ({formatCount(list.length - visible)} remaining)
-              </button>
+              />
             </div>
           )}
         </>

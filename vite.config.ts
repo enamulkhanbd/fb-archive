@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import stylex from '@stylexjs/unplugin';
 
 const DATA_ROOT = path.resolve(process.cwd(), '.archive-dist', 'data');
 const MEDIA_ROOT = path.resolve(process.cwd(), 'Accounts-Center');
@@ -110,7 +111,13 @@ function localArchiveApiPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), localArchiveApiPlugin()],
+  plugins: [
+    stylex.vite({
+      useCSSLayers: true,
+    }),
+    react(),
+    localArchiveApiPlugin(),
+  ],
   server: {
     port: 3000,
     open: false,

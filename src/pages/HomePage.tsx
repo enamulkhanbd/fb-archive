@@ -1,16 +1,186 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import { Calendar, Sparkles, ArrowUpDown, Image as ImageIcon, FileText } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { ArchivePost, ArchiveStory } from '../types/archive';
+import type { ArchivePost, ArchiveStory } from '../types/archive';
 import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 20;
+
+const styles = stylex.create({
+  feedCol: {
+    maxWidth: '680px',
+    marginInline: 'auto',
+  },
+  storiesSection: {
+    marginBottom: '16px',
+  },
+  storiesHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: '8px',
+    paddingInline: '4px',
+  },
+  storiesTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+  },
+  accentLink: {
+    fontSize: '12px',
+    fontWeight: 600,
+    color: colorVars['--color-text-accent'],
+    textDecoration: {
+      default: 'none',
+      ':hover': 'underline',
+    },
+  },
+  storiesStrip: {
+    display: 'flex',
+    gap: '10px',
+    overflowX: 'auto',
+    paddingBottom: '6px',
+  },
+  storyCard: {
+    position: 'relative',
+    width: '112px',
+    height: '196px',
+    borderRadius: radiusVars['--radius-page'],
+    overflow: 'hidden',
+    flexShrink: 0,
+    backgroundColor: '#000000',
+    boxShadow: shadowVars['--shadow-low'],
+    borderWidth: 0,
+    padding: 0,
+    cursor: 'pointer',
+  },
+  storyMedia: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
+  },
+  storyScrim: {
+    position: 'absolute',
+    inset: 0,
+    backgroundImage:
+      'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%, rgba(0,0,0,0.28) 100%)',
+  },
+  storyAvatarRing: {
+    position: 'absolute',
+    top: '10px',
+    left: '10px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: '2px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-accent'],
+    padding: '2px',
+    backgroundColor: colorVars['--color-background-surface'],
+    display: 'flex',
+  },
+  storyDate: {
+    position: 'absolute',
+    bottom: '8px',
+    left: '8px',
+    right: '8px',
+    textAlign: 'left',
+    fontSize: '11px',
+    fontWeight: 600,
+    color: '#FFFFFF',
+    lineHeight: 1.2,
+  },
+  filterCard: {
+    marginBottom: '16px',
+  },
+  filterInner: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  filterTopRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+  },
+  filterLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  filterControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  pillRow: {
+    display: 'flex',
+    gap: '6px',
+    overflowX: 'auto',
+    paddingBottom: '2px',
+  },
+  monthRow: {
+    display: 'flex',
+    gap: '6px',
+    overflowX: 'auto',
+    paddingTop: '10px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+  },
+  pill: {
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    fontSize: '12px',
+    fontWeight: 600,
+    flexShrink: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: colorVars['--color-background-muted'],
+      ':hover': colorVars['--color-neutral'],
+    },
+    color: colorVars['--color-text-primary'],
+    transitionProperty: 'background-color, color',
+    transitionDuration: '120ms',
+  },
+  pillActiveSolid: {
+    backgroundColor: {
+      default: colorVars['--color-accent'],
+      ':hover': colorVars['--color-accent'],
+    },
+    color: colorVars['--color-on-accent'],
+  },
+  pillActiveSoft: {
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
+    },
+    color: colorVars['--color-text-accent'],
+  },
+  countLine: {
+    marginBottom: '12px',
+    paddingInline: '4px',
+  },
+  loadMoreWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '16px',
+  },
+});
 
 export default function HomePage() {
   const { manifest } = useAuth();
@@ -57,23 +227,26 @@ export default function HomePage() {
   const recentStories = (stories || []).slice(0, 12);
 
   return (
-    <div className="max-w-[680px] mx-auto">
-      {/* Stories Strip (Present-Day Facebook Style) */}
+    <div {...stylex.props(styles.feedCol)}>
+      {/* Stories Strip */}
       {recentStories.length > 0 && (
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="text-sm font-semibold fb-muted flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-fb-blue" />
-              <span>Stories Archive</span>
-            </h2>
-            <Link to="/stories" className="text-xs font-semibold text-fb-blue hover:underline">
+        <div {...stylex.props(styles.storiesSection)}>
+          <div {...stylex.props(styles.storiesHeader)}>
+            <div {...stylex.props(styles.storiesTitle)}>
+              <Sparkles size={16} color="var(--color-accent)" />
+              <Text size="sm" weight="semibold" color="secondary">
+                Stories Archive
+              </Text>
+            </div>
+            <Link to="/stories" {...stylex.props(styles.accentLink)}>
               See all {formatCount(stories?.length || 0)}
             </Link>
           </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-2">
+          <div {...stylex.props(styles.storiesStrip)}>
             {recentStories.map((st, idx) => (
               <button
                 key={st.id}
+                type="button"
                 onClick={() =>
                   setLightbox({
                     items: recentStories.map(s => ({
@@ -85,34 +258,32 @@ export default function HomePage() {
                     index: idx,
                   })
                 }
-                className="relative w-28 h-48 rounded-xl overflow-hidden shrink-0 bg-black group shadow-fb-card"
+                {...stylex.props(styles.storyCard)}
               >
                 {st.type === 'video' ? (
                   <video
                     src={st.uri}
                     muted
                     preload="metadata"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    {...stylex.props(styles.storyMedia)}
                   />
                 ) : (
                   <img
                     src={st.uri}
                     alt="Story"
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    {...stylex.props(styles.storyMedia)}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
-                <div className="absolute top-2.5 left-2.5 rounded-full ring-2 ring-fb-blue p-0.5 bg-white dark:bg-fb-dm-card">
+                <div {...stylex.props(styles.storyScrim)} />
+                <div {...stylex.props(styles.storyAvatarRing)}>
                   <Avatar
                     src={manifest?.profile.avatar}
                     name={manifest?.profile.name || 'Enamul Khan'}
                     size="xs"
                   />
                 </div>
-                <div className="absolute bottom-2 left-2 right-2 text-left text-[11px] font-semibold text-white leading-tight">
-                  {formatShortDate(st.timestamp)}
-                </div>
+                <div {...stylex.props(styles.storyDate)}>{formatShortDate(st.timestamp)}</div>
               </button>
             ))}
           </div>
@@ -120,95 +291,94 @@ export default function HomePage() {
       )}
 
       {/* Jump-to-Year & Month Filter Card */}
-      <div className="fb-card p-3.5 mb-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-fb-blue" />
-            <span className="font-semibold text-sm text-fb-text dark:text-fb-dm-text">
-              Jump to Year
-            </span>
+      <Card padding={4} elevation="low" xstyle={styles.filterCard}>
+        <div {...stylex.props(styles.filterInner)}>
+          <div {...stylex.props(styles.filterTopRow)}>
+            <div {...stylex.props(styles.filterLabel)}>
+              <Calendar size={16} color="var(--color-accent)" />
+              <Text size="sm" weight="semibold" color="primary">
+                Jump to Year
+              </Text>
+            </div>
+
+            <div {...stylex.props(styles.filterControls)}>
+              <Button
+                size="sm"
+                variant={onlyMedia ? 'primary' : 'secondary'}
+                icon={<ImageIcon size={14} />}
+                label="With Media"
+                onClick={() => setOnlyMedia(m => !m)}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<ArrowUpDown size={14} />}
+                label={sortOrder === 'newest' ? 'Newest' : 'Oldest'}
+                onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setOnlyMedia(m => !m)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-                onlyMedia
-                  ? 'bg-fb-blue text-white'
-                  : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border'
-              }`}
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>With Media</span>
-            </button>
-
-            <button
-              onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border flex items-center gap-1.5 transition-colors"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{sortOrder === 'newest' ? 'Newest' : 'Oldest'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Year Pills */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {years.map(y => (
-            <button
-              key={y.year}
-              onClick={() => {
-                setSelectedYear(y.year);
-                setSelectedMonth(0);
-              }}
-              className={
-                selectedYear === y.year
-                  ? 'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-blue text-white'
-                  : 'fb-pill'
-              }
-            >
-              {y.year} <span className="opacity-75">({y.count})</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Month Filter */}
-        {currentYearMeta && currentYearMeta.months.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto pt-2 border-t fb-divider">
-            <button
-              onClick={() => setSelectedMonth(0)}
-              className={selectedMonth === 0 ? 'fb-pill-active' : 'fb-pill'}
-            >
-              All Months
-            </button>
-            {currentYearMeta.months.map(m => (
+          <div {...stylex.props(styles.pillRow)}>
+            {years.map(y => (
               <button
-                key={m}
-                onClick={() => setSelectedMonth(m)}
-                className={selectedMonth === m ? 'fb-pill-active' : 'fb-pill'}
+                key={y.year}
+                type="button"
+                onClick={() => {
+                  setSelectedYear(y.year);
+                  setSelectedMonth(0);
+                }}
+                {...stylex.props(
+                  styles.pill,
+                  selectedYear === y.year && styles.pillActiveSolid
+                )}
               >
-                {formatMonthName(m)}
+                {y.year} <span style={{ opacity: 0.78 }}>({y.count})</span>
               </button>
             ))}
           </div>
-        )}
-      </div>
 
-      {/* Feed List */}
+          {currentYearMeta && currentYearMeta.months.length > 1 && (
+            <div {...stylex.props(styles.monthRow)}>
+              <button
+                type="button"
+                onClick={() => setSelectedMonth(0)}
+                {...stylex.props(styles.pill, selectedMonth === 0 && styles.pillActiveSoft)}
+              >
+                All Months
+              </button>
+              {currentYearMeta.months.map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setSelectedMonth(m)}
+                  {...stylex.props(styles.pill, selectedMonth === m && styles.pillActiveSoft)}
+                >
+                  {formatMonthName(m)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Feed */}
       {loading ? (
         <PostSkeleton count={3} />
       ) : filteredPosts.length === 0 ? (
         <EmptyState
-          icon={<FileText className="w-6 h-6" />}
+          icon={<FileText size={24} />}
           title="No posts found"
           description="Try switching to another year, month, or clearing the media filter."
         />
       ) : (
         <>
-          <p className="text-xs fb-muted mb-3 px-1">
-            Showing {visiblePosts.length} of {formatCount(filteredPosts.length)} posts in {selectedYear}
-            {selectedMonth > 0 ? ` · ${formatMonthName(selectedMonth)}` : ''}
-          </p>
+          <div {...stylex.props(styles.countLine)}>
+            <Text size="xsm" color="secondary">
+              Showing {visiblePosts.length} of {formatCount(filteredPosts.length)} posts in {selectedYear}
+              {selectedMonth > 0 ? ` · ${formatMonthName(selectedMonth)}` : ''}
+            </Text>
+          </div>
 
           {visiblePosts.map(post => (
             <PostCard
@@ -219,13 +389,13 @@ export default function HomePage() {
           ))}
 
           {visibleCount < filteredPosts.length && (
-            <div className="text-center mt-4">
-              <button
+            <div {...stylex.props(styles.loadMoreWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More (${formatCount(filteredPosts.length - visibleCount)} remaining in ${selectedYear})`}
                 onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More ({formatCount(filteredPosts.length - visibleCount)} remaining in {selectedYear})
-              </button>
+              />
             </div>
           )}
         </>

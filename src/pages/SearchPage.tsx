@@ -1,13 +1,180 @@
-import { useState, useMemo, FormEvent } from 'react';
+import { useState, useMemo, type FormEvent } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import { Search, Users, FileText, UserCheck, MessageCircle, Flag } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { SearchIndex } from '../types/archive';
+import type { SearchIndex } from '../types/archive';
 import { formatShortDate, formatDateMs, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 type SearchTab = 'all' | 'posts' | 'groupPosts' | 'groups' | 'friends' | 'threads' | 'pages';
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  searchForm: {
+    display: 'flex',
+    gap: '8px',
+    paddingTop: '18px',
+    paddingInline: '20px',
+    paddingBottom: '18px',
+  },
+  searchFormWithTabs: {
+    paddingBottom: '14px',
+  },
+  inputWrap: {
+    position: 'relative',
+    flex: 1,
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '14px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '40px',
+    paddingLeft: '40px',
+    paddingRight: '14px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    outline: 'none',
+  },
+  tabStrip: {
+    display: 'flex',
+    gap: '4px',
+    overflowX: 'auto',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    paddingInline: '12px',
+    paddingTop: '4px',
+  },
+  tabBtn: {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    paddingBlock: '12px',
+    paddingInline: '14px',
+    fontSize: '14px',
+    fontWeight: 600,
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    flexShrink: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-secondary'],
+  },
+  tabBtnActive: {
+    color: colorVars['--color-accent'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'transparent',
+    },
+  },
+  tabBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: '8px',
+    right: '8px',
+    height: '3px',
+    borderTopLeftRadius: '3px',
+    borderTopRightRadius: '3px',
+    backgroundColor: colorVars['--color-accent'],
+  },
+  sectionHeading: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '12px',
+  },
+  twoColGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 640px)': '1fr 1fr',
+    },
+    gap: '10px',
+  },
+  mutedBox: {
+    padding: '10px 12px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-muted'],
+  },
+  hoverRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    textDecoration: 'none',
+    color: colorVars['--color-text-primary'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+  },
+  hoverBox: {
+    display: 'block',
+    padding: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    textDecoration: 'none',
+    backgroundColor: {
+      default: colorVars['--color-background-muted'],
+      ':hover': colorVars['--color-neutral'],
+    },
+  },
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  chipWrap: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  chip: {
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  snippetText: {
+    margin: 0,
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: colorVars['--color-text-primary'],
+    whiteSpace: 'pre-wrap',
+  },
+});
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -50,26 +217,30 @@ export default function SearchPage() {
     results.pages.length;
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-4">
-      <div className="fb-card px-5 pt-5 pb-0 overflow-hidden">
-        <form onSubmit={handleSubmit} className={`flex gap-2 ${q ? 'pb-4' : 'pb-5'}`}>
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 fb-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div {...stylex.props(styles.shell)}>
+      <Card padding={0} elevation="low" style={{ overflow: 'hidden' }}>
+        <form
+          onSubmit={handleSubmit}
+          {...stylex.props(styles.searchForm, Boolean(q) && styles.searchFormWithTabs)}
+        >
+          <div {...stylex.props(styles.inputWrap)}>
+            <span {...stylex.props(styles.searchIcon)}>
+              <Search size={16} />
+            </span>
             <input
-              type="text"
+              type="search"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Search posts, groups, friends, Messenger, pages..."
-              className="fb-input !h-10 pl-10 pr-4"
+              aria-label="Search archive"
+              {...stylex.props(styles.searchInput)}
             />
           </div>
-          <button type="submit" className="fb-btn-primary rounded-full px-6">
-            Search
-          </button>
+          <Button type="submit" variant="primary" size="lg" label="Search" />
         </form>
 
         {q && (
-          <div className="flex gap-1 overflow-x-auto border-t fb-divider pt-1 -mx-1 px-1">
+          <div {...stylex.props(styles.tabStrip)} role="tablist">
             {([
               { id: 'all', label: 'All', count: formatCount(totalResults) },
               { id: 'posts', label: 'Posts', count: results.posts.length },
@@ -83,36 +254,25 @@ export default function SearchPage() {
               return (
                 <button
                   key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
                   onClick={() => setTab(t.id)}
-                  className={`relative px-3.5 py-3 text-sm font-semibold rounded-lg transition-colors shrink-0 flex items-center gap-1.5 ${
-                    isActive
-                      ? 'text-fb-blue'
-                      : 'fb-muted hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                  }`}
+                  {...stylex.props(styles.tabBtn, isActive && styles.tabBtnActive)}
                 >
                   <span>{t.label}</span>
-                  <span
-                    className={`text-xs px-1.5 py-0.5 rounded-full ${
-                      isActive
-                        ? 'bg-fb-light dark:bg-fb-blue/20 text-fb-blue'
-                        : 'bg-fb-gray dark:bg-fb-dm-hover fb-muted'
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                  {isActive && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[3px] bg-fb-blue rounded-t-full" />
-                  )}
+                  <Badge variant={isActive ? 'blue' : 'neutral'} label={String(t.count)} />
+                  {isActive && <span {...stylex.props(styles.tabBar)} />}
                 </button>
               );
             })}
           </div>
         )}
-      </div>
+      </Card>
 
       {!q ? (
         <EmptyState
-          icon={<Search className="w-6 h-6" />}
+          icon={<Search size={24} />}
           title="Search your entire archive"
           description="Type any keyword in English or Bengali to search across posts, group posts, groups, friends, chats, and pages."
         />
@@ -120,142 +280,122 @@ export default function SearchPage() {
         <PostSkeleton count={3} />
       ) : totalResults === 0 ? (
         <EmptyState
-          icon={<Search className="w-6 h-6" />}
+          icon={<Search size={24} />}
           title={`No results for "${initialQuery}"`}
           description="Try a different keyword or spelling."
         />
       ) : (
-        <div className="space-y-4">
-          {/* Friends */}
+        <div {...stylex.props(styles.shell)}>
           {(tab === 'all' || tab === 'friends') && results.friends.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-fb-blue" /> Friends ({results.friends.length})
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <UserCheck size={18} color="var(--color-accent)" />
+                <Heading level={2} weight="bold">Friends ({results.friends.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.twoColGrid)}>
                 {results.friends.slice(0, tab === 'all' ? 6 : 60).map((f, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 p-2.5 rounded-lg bg-fb-gray/70 dark:bg-fb-dm-hover/60"
-                  >
+                  <div key={i} {...stylex.props(styles.mutedBox)} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <Avatar name={f.n} size="sm" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate">{f.n}</p>
-                      <p className="text-xs fb-muted">{formatShortDate(f.t)}</p>
+                    <div style={{ minWidth: 0 }}>
+                      <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">{f.n}</Text>
+                      <Text size="xsm" color="secondary" display="block">{formatShortDate(f.t)}</Text>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Groups */}
           {(tab === 'all' || tab === 'groups') && results.groups.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <Users className="w-5 h-5 text-fb-blue" /> Groups ({results.groups.length})
-              </h2>
-              <div className="space-y-1.5">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <Users size={18} color="var(--color-accent)" />
+                <Heading level={2} weight="bold">Groups ({results.groups.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.stack)}>
                 {results.groups.slice(0, tab === 'all' ? 6 : 60).map(g => (
-                  <Link
-                    key={g.sl}
-                    to={`/groups/${g.sl}`}
-                    className="flex items-center justify-between p-2.5 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover transition-colors"
-                  >
-                    <span className="font-semibold text-sm">{g.n}</span>
-                    <span className="text-xs fb-muted">
-                      {g.pc} posts · {g.cc} comments
-                    </span>
+                  <Link key={g.sl} to={`/groups/${g.sl}`} {...stylex.props(styles.hoverRow)}>
+                    <Text size="sm" weight="semibold" color="primary">{g.n}</Text>
+                    <Text size="xsm" color="secondary">{g.pc} posts · {g.cc} comments</Text>
                   </Link>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Messenger Threads */}
           {(tab === 'all' || tab === 'threads') && results.threads.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <MessageCircle className="w-5 h-5 text-fb-blue" /> Messenger ({results.threads.length})
-              </h2>
-              <div className="space-y-1.5">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <MessageCircle size={18} color="var(--color-accent)" />
+                <Heading level={2} weight="bold">Messenger ({results.threads.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.stack)}>
                 {results.threads.slice(0, tab === 'all' ? 6 : 50).map(t => (
-                  <Link
-                    key={t.id}
-                    to={`/messenger/${encodeURIComponent(t.id)}`}
-                    className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover transition-colors"
-                  >
-                    <Avatar name={t.n} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-sm truncate">{t.n}</p>
-                      <p className="text-xs fb-muted truncate">{t.p}</p>
+                  <Link key={t.id} to={`/messenger/${encodeURIComponent(t.id)}`} {...stylex.props(styles.hoverRow)}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                      <Avatar name={t.n} size="sm" />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">{t.n}</Text>
+                        <Text size="xsm" color="secondary" maxLines={1} display="block">{t.p}</Text>
+                      </div>
                     </div>
-                    <span className="text-[11px] fb-muted shrink-0">{formatDateMs(t.t)}</span>
+                    <Text size="2xs" color="secondary" style={{ flexShrink: 0 }}>{formatDateMs(t.t)}</Text>
                   </Link>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Posts */}
           {(tab === 'all' || tab === 'posts') && results.posts.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-fb-blue" /> Posts ({results.posts.length})
-              </h2>
-              <div className="space-y-2.5">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <FileText size={18} color="var(--color-accent)" />
+                <Heading level={2} weight="bold">Posts ({results.posts.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.stack)}>
                 {results.posts.slice(0, tab === 'all' ? 10 : 80).map(p => (
-                  <div
-                    key={p.id}
-                    className="p-3 rounded-lg bg-fb-gray/70 dark:bg-fb-dm-hover/60"
-                  >
-                    <p className="text-xs font-semibold text-fb-blue mb-1">
+                  <div key={p.id} {...stylex.props(styles.mutedBox)}>
+                    <Text size="xsm" weight="semibold" color="accent" display="block" style={{ marginBottom: '4px' }}>
                       {formatShortDate(p.t)}
-                    </p>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{p.s}</p>
+                    </Text>
+                    <p {...stylex.props(styles.snippetText)}>{p.s}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Group Posts */}
           {(tab === 'all' || tab === 'groupPosts') && results.groupPosts.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <Users className="w-5 h-5 text-fb-blue" /> Group Posts ({results.groupPosts.length})
-              </h2>
-              <div className="space-y-2.5">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <Users size={18} color="var(--color-accent)" />
+                <Heading level={2} weight="bold">Group Posts ({results.groupPosts.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.stack)}>
                 {results.groupPosts.slice(0, tab === 'all' ? 10 : 80).map(p => (
-                  <Link
-                    key={p.id}
-                    to={`/groups/${p.gs}`}
-                    className="block p-3 rounded-lg bg-fb-gray/70 dark:bg-fb-dm-hover/60 hover:bg-fb-gray-hover dark:hover:bg-fb-dm-hover transition-colors"
-                  >
-                    <p className="text-xs font-semibold text-fb-blue mb-1">
+                  <Link key={p.id} to={`/groups/${p.gs}`} {...stylex.props(styles.hoverBox)}>
+                    <Text size="xsm" weight="semibold" color="accent" display="block" style={{ marginBottom: '4px' }}>
                       {p.g} · {formatShortDate(p.t)}
-                    </p>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{p.s}</p>
+                    </Text>
+                    <p {...stylex.props(styles.snippetText)}>{p.s}</p>
                   </Link>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          {/* Pages */}
           {(tab === 'all' || tab === 'pages') && results.pages.length > 0 && (
-            <div className="fb-card p-4">
-              <h2 className="font-bold text-base mb-3 flex items-center gap-2">
-                <Flag className="w-5 h-5 text-orange-500" /> Pages ({results.pages.length})
-              </h2>
-              <div className="flex flex-wrap gap-2">
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.sectionHeading)}>
+                <Flag size={18} color="var(--color-icon-orange)" />
+                <Heading level={2} weight="bold">Pages ({results.pages.length})</Heading>
+              </div>
+              <div {...stylex.props(styles.chipWrap)}>
                 {results.pages.slice(0, tab === 'all' ? 15 : 100).map((p, i) => (
-                  <span key={i} className="fb-pill">
-                    {p.n}
-                  </span>
+                  <span key={i} {...stylex.props(styles.chip)}>{p.n}</span>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
         </div>
       )}

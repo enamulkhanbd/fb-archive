@@ -1,61 +1,21 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
 
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
-  body {
-    @apply bg-fb-gray text-fb-text dark:bg-fb-dm-bg dark:text-fb-dm-text antialiased overflow-x-hidden;
-    font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Bengali', sans-serif;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
-@layer components {
-  .fb-card {
-    @apply bg-white dark:bg-fb-dm-card rounded-lg shadow-fb-card border border-black/[0.06] dark:border-white/[0.06];
-  }
-
-  .fb-muted {
-    @apply text-fb-text-light dark:text-fb-dm-text-light;
-  }
-
-  .fb-divider {
-    @apply border-fb-gray-hover dark:border-fb-dm-border;
-  }
-
-  .fb-input {
-    @apply w-full h-9 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm text-fb-text dark:text-fb-dm-text placeholder-fb-text-light dark:placeholder-fb-dm-text-light focus:outline-none focus:ring-2 focus:ring-fb-blue transition-colors;
-  }
-
-  .fb-select {
-    @apply h-9 px-3 rounded-lg bg-fb-gray dark:bg-fb-dm-hover text-sm font-medium text-fb-text dark:text-fb-dm-text focus:outline-none focus:ring-2 focus:ring-fb-blue transition-colors;
-  }
-
-  .fb-pill {
-    @apply px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border;
-  }
-
-  .fb-pill-active {
-    @apply px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors bg-fb-light dark:bg-fb-blue/20 text-fb-blue;
-  }
-
-  .fb-btn-primary {
-    @apply bg-fb-blue hover:bg-fb-blue-hover text-white font-semibold rounded-lg px-4 py-2 text-sm transition-colors disabled:opacity-50;
-  }
-
-  .fb-btn-secondary {
-    @apply bg-fb-gray-hover hover:bg-fb-gray-dark dark:bg-fb-dm-hover dark:hover:bg-fb-dm-border text-fb-text dark:text-fb-dm-text font-semibold rounded-lg px-4 py-2 text-sm transition-colors;
-  }
-
-  .fb-icon-btn {
-    @apply w-10 h-10 rounded-full bg-fb-gray-hover hover:bg-fb-gray-dark dark:bg-fb-dm-hover dark:hover:bg-fb-dm-border flex items-center justify-center text-fb-text dark:text-fb-dm-text transition-colors;
-  }
+body {
+  background-color: var(--color-background-body);
+  color: var(--color-text-primary);
+  font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Hide scrollbar on horizontal mobile tab/pill strips */
+/* Hide scrollbar on horizontal mobile strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -64,7 +24,7 @@
   scrollbar-width: none;
 }
 
-/* Custom sleek scrollbar */
+/* Sleek Facebook-style scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

@@ -1,6 +1,89 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Lock, Eye, EyeOff } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
+
+const styles = stylex.create({
+  page: {
+    minHeight: '100vh',
+    backgroundColor: colorVars['--color-background-body'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '16px',
+  },
+  container: {
+    maxWidth: '940px',
+    width: '100%',
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 768px)': '1fr 1fr',
+    },
+    gap: '40px',
+    alignItems: 'center',
+  },
+  brandCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+    textAlign: {
+      default: 'center',
+      '@media (min-width: 768px)': 'left',
+    },
+  },
+  wordmark: {
+    fontSize: '56px',
+    fontWeight: 800,
+    letterSpacing: '-0.04em',
+    lineHeight: 1.05,
+    color: colorVars['--color-accent'],
+    fontFamily: 'inherit',
+  },
+  tagline: {
+    fontSize: '22px',
+    lineHeight: 1.3,
+    color: colorVars['--color-text-primary'],
+  },
+  cardOuter: {
+    maxWidth: '420px',
+    width: '100%',
+    marginInline: 'auto',
+  },
+  cardBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  cardHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    color: colorVars['--color-accent'],
+  },
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  passwordRow: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  inputFlex: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
 
 export default function LoginGate() {
   const { login } = useAuth();
@@ -22,60 +105,69 @@ export default function LoginGate() {
   };
 
   return (
-    <div className="min-h-screen bg-fb-gray dark:bg-fb-dm-bg flex items-center justify-center p-4">
-      <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-        {/* Brand Side */}
-        <div className="text-center md:text-left space-y-3">
-          <div className="text-5xl font-bold text-fb-blue tracking-tight">facebook</div>
-          <p className="text-xl text-fb-text dark:text-fb-dm-text leading-snug">
+    <div {...stylex.props(styles.page)}>
+      <div {...stylex.props(styles.container)}>
+        {/* Brand Column */}
+        <div {...stylex.props(styles.brandCol)}>
+          <div {...stylex.props(styles.wordmark)}>facebook</div>
+          <p {...stylex.props(styles.tagline)}>
             Your personal, private Facebook archive — preserved forever.
           </p>
-          <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
+          <Text size="sm" color="secondary">
             Protected by password authentication and private Cloudflare R2 storage.
-          </p>
+          </Text>
         </div>
 
         {/* Login Card */}
-        <div className="fb-card p-6 space-y-4 max-w-md w-full mx-auto">
-          <div className="flex items-center gap-2 text-fb-text dark:text-fb-dm-text font-semibold text-lg">
-            <Lock className="w-5 h-5 text-fb-blue" />
-            <span>Unlock Archive</span>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Enter archive password"
-                autoFocus
-                className="w-full px-4 py-3 pr-11 rounded-lg border border-fb-gray-dark dark:border-fb-dm-border bg-white dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text placeholder-fb-text-light dark:placeholder-fb-dm-text-light focus:outline-none focus:ring-2 focus:ring-fb-blue"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(s => !s)}
-                aria-label="Toggle password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-fb-text-light dark:text-fb-dm-text-light hover:text-fb-text"
-              >
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
-
-            {error && (
-              <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                {error}
+        <div {...stylex.props(styles.cardOuter)}>
+          <Card padding={6} elevation="med">
+            <div {...stylex.props(styles.cardBody)}>
+              <div {...stylex.props(styles.cardHeader)}>
+                <Lock size={20} />
+                <Heading level={2} weight="bold">
+                  Unlock Archive
+                </Heading>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={submitting || !password.trim()}
-              className="w-full py-3 rounded-lg bg-fb-blue hover:bg-fb-blue-hover text-white font-bold text-base transition-colors disabled:opacity-50"
-            >
-              {submitting ? 'Unlocking...' : 'Log In'}
-            </button>
-          </form>
+              <form onSubmit={handleSubmit} {...stylex.props(styles.form)}>
+                <div {...stylex.props(styles.passwordRow)}>
+                  <div {...stylex.props(styles.inputFlex)}>
+                    <TextInput
+                      label="Archive password"
+                      isLabelHidden
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={val => setPassword(val)}
+                      placeholder="Enter archive password"
+                      size="lg"
+                      width="100%"
+                      hasAutoFocus
+                    />
+                  </div>
+                  <Button
+                    label={showPassword ? 'Hide password' : 'Show password'}
+                    variant="secondary"
+                    size="lg"
+                    isIconOnly
+                    icon={showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    onClick={() => setShowPassword(s => !s)}
+                  />
+                </div>
+
+                {error && <Banner status="error" title={error} />}
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  width="100%"
+                  isLoading={submitting}
+                  isDisabled={!password.trim()}
+                  label={submitting ? 'Unlocking...' : 'Log In'}
+                />
+              </form>
+            </div>
+          </Card>
         </div>
       </div>
     </div>

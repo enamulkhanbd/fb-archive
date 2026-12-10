@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type TouchEvent } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatFullDate } from '../utils/format';
 
@@ -16,6 +17,116 @@ interface MediaLightboxProps {
   onClose: () => void;
 }
 
+const styles = stylex.create({
+  backdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 100,
+    backgroundColor: 'rgba(0, 0, 0, 0.96)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    backgroundImage: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent)',
+    zIndex: 10,
+  },
+  metaText: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: '14px',
+    fontWeight: 500,
+  },
+  circleBtn: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '9999px',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'rgba(255, 255, 255, 0.14)',
+      ':hover': 'rgba(255, 255, 255, 0.24)',
+    },
+    color: '#FFFFFF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
+  },
+  navBtn: {
+    position: 'absolute',
+    zIndex: 10,
+    width: '46px',
+    height: '46px',
+    borderRadius: '9999px',
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'rgba(255, 255, 255, 0.16)',
+      ':hover': 'rgba(255, 255, 255, 0.28)',
+    },
+    color: '#FFFFFF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
+  },
+  prevBtn: {
+    left: {
+      default: '12px',
+      '@media (min-width: 768px)': '24px',
+    },
+  },
+  nextBtn: {
+    right: {
+      default: '12px',
+      '@media (min-width: 768px)': '24px',
+    },
+  },
+  stage: {
+    maxWidth: '1080px',
+    maxHeight: '86vh',
+    width: '100%',
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 640px)': '64px',
+    },
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mediaEl: {
+    maxWidth: '100%',
+    maxHeight: '78vh',
+    objectFit: 'contain',
+    borderRadius: '8px',
+    backgroundColor: '#000000',
+  },
+  caption: {
+    marginTop: '12px',
+    fontSize: '14px',
+    lineHeight: 1.45,
+    color: 'rgba(255, 255, 255, 0.92)',
+    textAlign: 'center',
+    maxWidth: '672px',
+    display: '-webkit-box',
+    WebkitLineClamp: 3,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+  },
+});
+
 export default function MediaLightbox({
   items,
   index,
@@ -27,11 +138,11 @@ export default function MediaLightbox({
   const hasNext = index < items.length - 1;
   const touchStartX = useRef<number | null>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
+  const handleTouchStart = (e: TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
   };
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
+  const handleTouchEnd = (e: TouchEvent) => {
     if (touchStartX.current === null) return;
     const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
     const delta = endX - touchStartX.current;
@@ -58,54 +169,52 @@ export default function MediaLightbox({
   if (!current) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
-      onClick={onClose}
-    >
-      {/* Top Bar */}
-      <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/70 to-transparent z-10">
-        <div className="text-white/80 text-sm">
+    <div {...stylex.props(styles.backdrop)} onClick={onClose} role="dialog" aria-modal="true">
+      <div {...stylex.props(styles.topBar)}>
+        <div {...stylex.props(styles.metaText)}>
           {items.length > 1 && `${index + 1} / ${items.length}`}
           {current.timestamp ? ` · ${formatFullDate(current.timestamp)}` : ''}
         </div>
         <button
+          type="button"
           onClick={onClose}
           aria-label="Close"
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+          {...stylex.props(styles.circleBtn)}
         >
-          <X className="w-5 h-5" />
+          <X size={20} />
         </button>
       </div>
 
-      {/* Prev / Next */}
       {hasPrev && (
         <button
+          type="button"
           onClick={e => {
             e.stopPropagation();
             onChangeIndex(index - 1);
           }}
           aria-label="Previous"
-          className="absolute left-3 md:left-6 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+          {...stylex.props(styles.navBtn, styles.prevBtn)}
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft size={24} />
         </button>
       )}
+
       {hasNext && (
         <button
+          type="button"
           onClick={e => {
             e.stopPropagation();
             onChangeIndex(index + 1);
           }}
           aria-label="Next"
-          className="absolute right-3 md:right-6 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+          {...stylex.props(styles.navBtn, styles.nextBtn)}
         >
-          <ChevronRight className="w-6 h-6" />
+          <ChevronRight size={24} />
         </button>
       )}
 
-      {/* Media Content */}
       <div
-        className="max-w-5xl max-h-[85vh] w-full px-2 sm:px-14 flex flex-col items-center justify-center"
+        {...stylex.props(styles.stage)}
         onClick={e => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -116,25 +225,21 @@ export default function MediaLightbox({
             src={current.uri}
             controls
             autoPlay
-            className="max-w-full max-h-[78vh] rounded-lg bg-black"
+            {...stylex.props(styles.mediaEl)}
           />
         ) : (
           <img
             key={current.uri}
             src={current.uri}
             alt={current.caption || 'Photo'}
-            className="max-w-full max-h-[78vh] object-contain rounded-lg"
+            {...stylex.props(styles.mediaEl)}
             onError={e => {
               (e.target as HTMLImageElement).src =
                 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23222" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-size="16" fill="%23999" text-anchor="middle" dominant-baseline="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E';
             }}
           />
         )}
-        {current.caption && (
-          <p className="mt-3 text-sm text-white/90 text-center max-w-2xl line-clamp-3">
-            {current.caption}
-          </p>
-        )}
+        {current.caption && <p {...stylex.props(styles.caption)}>{current.caption}</p>}
       </div>
     </div>
   );

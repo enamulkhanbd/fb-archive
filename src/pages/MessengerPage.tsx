@@ -1,14 +1,329 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import { Search, MessageCircle, ArrowLeft, ExternalLink } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { ThreadSummary, MessageThread } from '../types/archive';
+import type { ThreadSummary, MessageThread } from '../types/archive';
 import { formatDateMs, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 
 const MSG_CHUNK = 120;
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1152px',
+    marginInline: 'auto',
+    height: {
+      default: 'calc(100dvh - 136px)',
+      '@media (min-width: 768px)': 'calc(100dvh - 88px)',
+    },
+  },
+  cardFrame: {
+    height: '100%',
+    overflow: 'hidden',
+  },
+  splitGrid: {
+    height: '100%',
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 768px)': '4fr 8fr',
+    },
+  },
+  sidebar: {
+    borderRightWidth: {
+      default: '0px',
+      '@media (min-width: 768px)': '1px',
+    },
+    borderRightStyle: 'solid',
+    borderRightColor: colorVars['--color-border'],
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+    minHeight: 0,
+  },
+  sidebarHiddenMobile: {
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'flex',
+    },
+  },
+  chatPane: {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+    minHeight: 0,
+  },
+  chatPaneHiddenMobile: {
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'flex',
+    },
+  },
+  sidebarHeader: {
+    padding: '14px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  rowBetween: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+  },
+  searchWrap: {
+    position: 'relative',
+    width: '100%',
+  },
+  searchWrapCompact: {
+    position: 'relative',
+    width: {
+      default: '100%',
+      '@media (min-width: 640px)': '210px',
+    },
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '11px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '36px',
+    paddingLeft: '34px',
+    paddingRight: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '13px',
+    outline: 'none',
+  },
+  folderStrip: {
+    display: 'flex',
+    gap: '5px',
+    overflowX: 'auto',
+    paddingBottom: '2px',
+  },
+  pill: {
+    paddingBlock: '5px',
+    paddingInline: '11px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    fontSize: '12px',
+    fontWeight: 600,
+    textTransform: 'capitalize',
+    flexShrink: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: colorVars['--color-background-muted'],
+      ':hover': colorVars['--color-neutral'],
+    },
+    color: colorVars['--color-text-primary'],
+  },
+  pillActive: {
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
+    },
+    color: colorVars['--color-text-accent'],
+  },
+  threadList: {
+    flex: 1,
+    overflowY: 'auto',
+    padding: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  threadItem: {
+    width: '100%',
+    textAlign: 'left',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+  },
+  threadItemSelected: {
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
+    },
+  },
+  colMin: {
+    minWidth: 0,
+    flex: 1,
+  },
+  emptyCenter: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+    padding: '32px',
+    gap: '6px',
+  },
+  chatHeader: {
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+  },
+  chatHeaderLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    minWidth: 0,
+    flex: 1,
+  },
+  backBtnMobile: {
+    display: {
+      default: 'flex',
+      '@media (min-width: 768px)': 'none',
+    },
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-neutral'],
+    color: colorVars['--color-icon-primary'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    cursor: 'pointer',
+  },
+  messagesScroll: {
+    flex: 1,
+    overflowY: 'auto',
+    padding: '16px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+    backgroundColor: colorVars['--color-background-surface'],
+  },
+  msgGroupMe: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+  },
+  msgGroupOther: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  msgCol: {
+    maxWidth: {
+      default: '82%',
+      '@media (min-width: 640px)': '70%',
+    },
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  bubbleMe: {
+    paddingBlock: '8px',
+    paddingInline: '14px',
+    borderRadius: '18px',
+    borderBottomRightRadius: '4px',
+    backgroundColor: colorVars['--color-accent'],
+    color: colorVars['--color-on-accent'],
+    fontSize: '14px',
+    lineHeight: 1.45,
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+  },
+  bubbleOther: {
+    paddingBlock: '8px',
+    paddingInline: '14px',
+    borderRadius: '18px',
+    borderBottomLeftRadius: '4px',
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    lineHeight: 1.45,
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+  },
+  photoRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px',
+  },
+  chatPhoto: {
+    maxWidth: '240px',
+    maxHeight: '240px',
+    borderRadius: '12px',
+    objectFit: 'cover',
+    cursor: 'pointer',
+  },
+  chatVideo: {
+    maxWidth: '280px',
+    borderRadius: '12px',
+    backgroundColor: '#000000',
+  },
+  shareLink: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    paddingBlock: '8px',
+    paddingInline: '12px',
+    borderRadius: '12px',
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-accent'],
+    fontSize: '12px',
+    textDecoration: {
+      default: 'none',
+      ':hover': 'underline',
+    },
+    wordBreak: 'break-all',
+  },
+  reactionsRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '4px',
+    paddingInline: '4px',
+  },
+  reactionPill: {
+    fontSize: '12px',
+    paddingBlock: '2px',
+    paddingInline: '6px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-background-surface'],
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-border'],
+    boxShadow: shadowVars['--shadow-low'],
+  },
+});
 
 export default function MessengerPage() {
   const { threadId } = useParams<{ threadId?: string }>();
@@ -77,284 +392,290 @@ export default function MessengerPage() {
   }, [activeThread, chatSearch]);
 
   return (
-    <div className="max-w-6xl mx-auto h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-5.5rem)]">
-      <div className="fb-card h-full overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        {/* Left Pane: Thread List */}
-        <aside
-          className={`md:col-span-4 border-r fb-divider flex flex-col h-full ${
-            activeThreadId ? 'hidden md:flex' : 'flex'
-          }`}
-        >
-          <div className="p-3.5 border-b fb-divider space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h1 className="text-xl font-bold text-fb-text dark:text-fb-dm-text flex items-center gap-2">
-                <MessageCircle className="w-5 h-5 text-fb-blue" />
-                <span>Chats</span>
-              </h1>
-              <span className="text-xs fb-muted">
-                {formatCount(msgIndex?.totalMessages || 0)} msgs
-              </span>
-            </div>
-
-            <div className="relative">
-              <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={threadQuery}
-                onChange={e => setThreadQuery(e.target.value)}
-                placeholder="Search Messenger"
-                className="fb-input pl-9 pr-3"
-              />
-            </div>
-
-            <div className="flex gap-1 overflow-x-auto pb-0.5">
-              {(['all', 'inbox', 'e2ee', 'requests', 'filtered', 'legacy'] as const).map(f => (
-                <button
-                  key={f}
-                  onClick={() => setFolder(f)}
-                  className={folder === f ? 'fb-pill-active capitalize' : 'fb-pill capitalize'}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-            {indexLoading ? (
-              <p className="text-sm fb-muted text-center py-8">Loading chats...</p>
-            ) : filteredThreads.length === 0 ? (
-              <p className="text-sm fb-muted text-center py-8">No conversations found.</p>
-            ) : (
-              filteredThreads.map(t => {
-                const isSelected = t.id === activeThreadId;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => navigate(`/messenger/${encodeURIComponent(t.id)}`)}
-                    className={`w-full text-left flex items-center gap-3 p-2.5 rounded-lg transition-colors ${
-                      isSelected
-                        ? 'bg-fb-light dark:bg-fb-blue/20'
-                        : 'hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                    }`}
-                  >
-                    <Avatar name={t.title} size="md" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text truncate">
-                          {t.title}
-                        </p>
-                        <span className="text-[10px] fb-muted shrink-0">
-                          {formatCount(t.messageCount)}
-                        </span>
-                      </div>
-                      <p className="text-xs fb-muted truncate mt-0.5">
-                        {t.lastPreview || 'No preview'}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
+    <div {...stylex.props(styles.shell)}>
+      <Card padding={0} elevation="low" xstyle={styles.cardFrame}>
+        <div {...stylex.props(styles.splitGrid)}>
+          {/* Left Pane: Thread List */}
+          <aside
+            {...stylex.props(
+              styles.sidebar,
+              Boolean(activeThreadId) && styles.sidebarHiddenMobile
             )}
-          </div>
-        </aside>
+          >
+            <div {...stylex.props(styles.sidebarHeader)}>
+              <div {...stylex.props(styles.rowBetween)}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <MessageCircle size={20} color="var(--color-accent)" />
+                  <Heading level={1} weight="bold">
+                    Chats
+                  </Heading>
+                </div>
+                <Text size="xsm" color="secondary">
+                  {formatCount(msgIndex?.totalMessages || 0)} msgs
+                </Text>
+              </div>
 
-        {/* Right Pane: Chat Conversation */}
-        <section
-          className={`md:col-span-8 flex flex-col h-full ${
-            activeThreadId ? 'flex' : 'hidden md:flex'
-          }`}
-        >
-          {!activeThreadId ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 fb-muted">
-              <MessageCircle className="w-14 h-14 text-fb-blue/40 mb-3" />
-              <p className="text-lg font-semibold text-fb-text dark:text-fb-dm-text">
-                Select a conversation
-              </p>
-              <p className="text-sm mt-1">
-                Browse all {formatCount(msgIndex?.totalThreads || 0)} threads and{' '}
-                {formatCount(msgIndex?.totalMessages || 0)} archived messages.
-              </p>
-            </div>
-          ) : threadLoading ? (
-            <div className="flex-1 flex items-center justify-center fb-muted">
-              Loading conversation...
-            </div>
-          ) : !activeThread ? (
-            <div className="flex-1 flex items-center justify-center fb-muted">
-              Conversation not found.
-            </div>
-          ) : (
-            <>
-              {/* Chat Header */}
-              <div className="px-3 sm:px-4 py-3 border-b fb-divider flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <div {...stylex.props(styles.searchWrap)}>
+                <span {...stylex.props(styles.searchIcon)}>
+                  <Search size={15} />
+                </span>
+                <input
+                  type="search"
+                  value={threadQuery}
+                  onChange={e => setThreadQuery(e.target.value)}
+                  placeholder="Search Messenger"
+                  aria-label="Search Messenger"
+                  {...stylex.props(styles.searchInput)}
+                />
+              </div>
+
+              <div {...stylex.props(styles.folderStrip)}>
+                {(['all', 'inbox', 'e2ee', 'requests', 'filtered', 'legacy'] as const).map(f => (
                   <button
-                    onClick={() => navigate('/messenger')}
-                    className="md:hidden fb-icon-btn !w-9 !h-9 shrink-0"
+                    key={f}
+                    type="button"
+                    onClick={() => setFolder(f)}
+                    {...stylex.props(styles.pill, folder === f && styles.pillActive)}
                   >
-                    <ArrowLeft className="w-4 h-4" />
+                    {f}
                   </button>
-                  <Avatar name={activeThread.title} size="md" />
-                  <div className="min-w-0">
-                    <h2 className="font-bold text-sm sm:text-base text-fb-text dark:text-fb-dm-text truncate">
-                      {activeThread.title}
-                    </h2>
-                    <p className="text-xs fb-muted truncate">
-                      {formatCount(activeThread.messageCount)} messages · {activeThread.folder}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="relative w-full sm:w-52">
-                  <Search className="w-3.5 h-3.5 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={chatSearch}
-                    onChange={e => setChatSearch(e.target.value)}
-                    placeholder="Search in chat..."
-                    className="fb-input !h-8 pl-8 pr-3 text-xs"
-                  />
-                </div>
+                ))}
               </div>
+            </div>
 
-              {/* Messages List */}
-              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5 bg-white dark:bg-fb-dm-card">
-                {totalMatchingMsgs > displayedMessages.length && (
-                  <div className="text-center pb-2">
-                    <button
-                      onClick={() => setShowCount(c => c + MSG_CHUNK)}
-                      className="fb-btn-secondary text-xs"
-                    >
-                      Load Older Messages ({formatCount(totalMatchingMsgs - displayedMessages.length)} more)
-                    </button>
-                  </div>
-                )}
-
-                {displayedMessages.map((msg, idx) => {
-                  const isMe = msg.sender === myName;
+            <div {...stylex.props(styles.threadList)}>
+              {indexLoading ? (
+                <div style={{ padding: '32px', textAlign: 'center' }}>
+                  <Text size="sm" color="secondary">Loading chats...</Text>
+                </div>
+              ) : filteredThreads.length === 0 ? (
+                <div style={{ padding: '32px', textAlign: 'center' }}>
+                  <Text size="sm" color="secondary">No conversations found.</Text>
+                </div>
+              ) : (
+                filteredThreads.map(t => {
+                  const isSelected = t.id === activeThreadId;
                   return (
-                    <div
-                      key={`${msg.timestampMs}-${idx}`}
-                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => navigate(`/messenger/${encodeURIComponent(t.id)}`)}
+                      {...stylex.props(styles.threadItem, isSelected && styles.threadItemSelected)}
                     >
-                      {!isMe && (
-                        <span className="text-[11px] fb-muted ml-2 mb-0.5">{msg.sender}</span>
-                      )}
-
-                      <div
-                        className={`max-w-[80%] sm:max-w-[70%] space-y-1.5 ${
-                          isMe ? 'items-end' : 'items-start'
-                        }`}
-                      >
-                        {msg.content && (
-                          <div
-                            className={`px-3.5 py-2 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                              isMe
-                                ? 'bg-fb-blue text-white rounded-br-md'
-                                : 'bg-fb-gray dark:bg-fb-dm-hover text-fb-text dark:text-fb-dm-text rounded-bl-md'
-                            }`}
-                          >
-                            {msg.content}
-                          </div>
-                        )}
-
-                        {msg.photos.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {msg.photos.map((uri, pIdx) => (
-                              <img
-                                key={pIdx}
-                                src={uri}
-                                alt="Chat photo"
-                                loading="lazy"
-                                onClick={() =>
-                                  setLightbox({
-                                    items: msg.photos.map(u => ({
-                                      uri: u,
-                                      type: 'photo',
-                                      caption: msg.sender,
-                                    })),
-                                    index: pIdx,
-                                  })
-                                }
-                                className="max-w-[240px] max-h-[240px] rounded-xl object-cover cursor-pointer hover:brightness-95"
-                              />
-                            ))}
-                          </div>
-                        )}
-
-                        {msg.videos.map((uri, vIdx) => (
-                          <video
-                            key={vIdx}
-                            src={uri}
-                            controls
-                            preload="metadata"
-                            className="max-w-[280px] rounded-xl bg-black"
-                          />
-                        ))}
-
-                        {msg.audio.map((uri, aIdx) => (
-                          <audio key={aIdx} src={uri} controls className="max-w-[260px]" />
-                        ))}
-
-                        {msg.gifs.map((uri, gIdx) => (
-                          <img
-                            key={gIdx}
-                            src={uri}
-                            alt="GIF"
-                            loading="lazy"
-                            className="max-w-[200px] rounded-xl"
-                          />
-                        ))}
-
-                        {msg.sticker && (
-                          <img
-                            src={msg.sticker}
-                            alt="Sticker"
-                            loading="lazy"
-                            className="w-24 h-24 object-contain"
-                          />
-                        )}
-
-                        {msg.share && (
-                          <a
-                            href={msg.share.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fb-gray dark:bg-fb-dm-hover text-xs text-fb-blue hover:underline break-all"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                            <span>{msg.share.text || msg.share.link}</span>
-                          </a>
-                        )}
-
-                        {msg.reactions.length > 0 && (
-                          <div className="flex flex-wrap gap-1 px-1">
-                            {msg.reactions.map((r, rIdx) => (
-                              <span
-                                key={rIdx}
-                                title={r.actor}
-                                className="text-xs px-1.5 py-0.5 rounded-full bg-white dark:bg-fb-dm-card border border-black/10 dark:border-white/10 shadow-sm"
-                              >
-                                {r.reaction}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                      <Avatar name={t.title} size="md" />
+                      <div {...stylex.props(styles.colMin)}>
+                        <div {...stylex.props(styles.rowBetween)}>
+                          <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                            {t.title}
+                          </Text>
+                          <Text size="2xs" color="secondary">
+                            {formatCount(t.messageCount)}
+                          </Text>
+                        </div>
+                        <Text size="xsm" color="secondary" maxLines={1} display="block">
+                          {t.lastPreview || 'No preview'}
+                        </Text>
                       </div>
-
-                      <span className="text-[10px] fb-muted mt-0.5 px-1">
-                        {formatDateMs(msg.timestampMs)}
-                      </span>
-                    </div>
+                    </button>
                   );
-                })}
-                <div ref={chatEndRef} />
+                })
+              )}
+            </div>
+          </aside>
+
+          {/* Right Pane: Conversation */}
+          <section
+            {...stylex.props(
+              styles.chatPane,
+              !activeThreadId && styles.chatPaneHiddenMobile
+            )}
+          >
+            {!activeThreadId ? (
+              <div {...stylex.props(styles.emptyCenter)}>
+                <MessageCircle size={52} color="var(--color-accent)" style={{ opacity: 0.4 }} />
+                <Text size="lg" weight="semibold" color="primary">
+                  Select a conversation
+                </Text>
+                <Text size="sm" color="secondary">
+                  Browse all {formatCount(msgIndex?.totalThreads || 0)} threads and{' '}
+                  {formatCount(msgIndex?.totalMessages || 0)} archived messages.
+                </Text>
               </div>
-            </>
-          )}
-        </section>
-      </div>
+            ) : threadLoading ? (
+              <div {...stylex.props(styles.emptyCenter)}>
+                <Text size="sm" color="secondary">Loading conversation...</Text>
+              </div>
+            ) : !activeThread ? (
+              <div {...stylex.props(styles.emptyCenter)}>
+                <Text size="sm" color="secondary">Conversation not found.</Text>
+              </div>
+            ) : (
+              <>
+                <div {...stylex.props(styles.chatHeader)}>
+                  <div {...stylex.props(styles.chatHeaderLeft)}>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/messenger')}
+                      aria-label="Back to chats"
+                      {...stylex.props(styles.backBtnMobile)}
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                    <Avatar name={activeThread.title} size="md" />
+                    <div {...stylex.props(styles.colMin)}>
+                      <Text size="base" weight="bold" color="primary" maxLines={1} display="block">
+                        {activeThread.title}
+                      </Text>
+                      <Text size="xsm" color="secondary" maxLines={1} display="block">
+                        {formatCount(activeThread.messageCount)} messages · {activeThread.folder}
+                      </Text>
+                    </div>
+                  </div>
+
+                  <div {...stylex.props(styles.searchWrapCompact)}>
+                    <span {...stylex.props(styles.searchIcon)}>
+                      <Search size={14} />
+                    </span>
+                    <input
+                      type="search"
+                      value={chatSearch}
+                      onChange={e => setChatSearch(e.target.value)}
+                      placeholder="Search in chat..."
+                      aria-label="Search in chat"
+                      {...stylex.props(styles.searchInput)}
+                    />
+                  </div>
+                </div>
+
+                <div {...stylex.props(styles.messagesScroll)}>
+                  {totalMatchingMsgs > displayedMessages.length && (
+                    <div style={{ textAlign: 'center', paddingBottom: '8px' }}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        label={`Load Older Messages (${formatCount(totalMatchingMsgs - displayedMessages.length)} more)`}
+                        onClick={() => setShowCount(c => c + MSG_CHUNK)}
+                      />
+                    </div>
+                  )}
+
+                  {displayedMessages.map((msg, idx) => {
+                    const isMe = msg.sender === myName;
+                    return (
+                      <div
+                        key={`${msg.timestampMs}-${idx}`}
+                        {...stylex.props(isMe ? styles.msgGroupMe : styles.msgGroupOther)}
+                      >
+                        {!isMe && (
+                          <Text size="2xs" color="secondary" style={{ marginLeft: '8px', marginBottom: '2px' }}>
+                            {msg.sender}
+                          </Text>
+                        )}
+
+                        <div {...stylex.props(styles.msgCol)}>
+                          {msg.content && (
+                            <div {...stylex.props(isMe ? styles.bubbleMe : styles.bubbleOther)}>
+                              {msg.content}
+                            </div>
+                          )}
+
+                          {msg.photos.length > 0 && (
+                            <div {...stylex.props(styles.photoRow)}>
+                              {msg.photos.map((uri, pIdx) => (
+                                <img
+                                  key={pIdx}
+                                  src={uri}
+                                  alt="Chat photo"
+                                  loading="lazy"
+                                  onClick={() =>
+                                    setLightbox({
+                                      items: msg.photos.map(u => ({
+                                        uri: u,
+                                        type: 'photo',
+                                        caption: msg.sender,
+                                      })),
+                                      index: pIdx,
+                                    })
+                                  }
+                                  {...stylex.props(styles.chatPhoto)}
+                                />
+                              ))}
+                            </div>
+                          )}
+
+                          {msg.videos.map((uri, vIdx) => (
+                            <video
+                              key={vIdx}
+                              src={uri}
+                              controls
+                              preload="metadata"
+                              {...stylex.props(styles.chatVideo)}
+                            />
+                          ))}
+
+                          {msg.audio.map((uri, aIdx) => (
+                            <audio key={aIdx} src={uri} controls style={{ maxWidth: '260px' }} />
+                          ))}
+
+                          {msg.gifs.map((uri, gIdx) => (
+                            <img
+                              key={gIdx}
+                              src={uri}
+                              alt="GIF"
+                              loading="lazy"
+                              style={{ maxWidth: '200px', borderRadius: '12px' }}
+                            />
+                          ))}
+
+                          {msg.sticker && (
+                            <img
+                              src={msg.sticker}
+                              alt="Sticker"
+                              loading="lazy"
+                              style={{ width: '96px', height: '96px', objectFit: 'contain' }}
+                            />
+                          )}
+
+                          {msg.share && (
+                            <a
+                              href={msg.share.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              {...stylex.props(styles.shareLink)}
+                            >
+                              <ExternalLink size={14} style={{ flexShrink: 0 }} />
+                              <span>{msg.share.text || msg.share.link}</span>
+                            </a>
+                          )}
+
+                          {msg.reactions.length > 0 && (
+                            <div {...stylex.props(styles.reactionsRow)}>
+                              {msg.reactions.map((r, rIdx) => (
+                                <span
+                                  key={rIdx}
+                                  title={r.actor}
+                                  {...stylex.props(styles.reactionPill)}
+                                >
+                                  {r.reaction}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <Text size="2xs" color="secondary" style={{ marginTop: '2px', paddingInline: '4px' }}>
+                          {formatDateMs(msg.timestampMs)}
+                        </Text>
+                      </div>
+                    );
+                  })}
+                  <div ref={chatEndRef} />
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      </Card>
 
       {lightbox && (
         <MediaLightbox

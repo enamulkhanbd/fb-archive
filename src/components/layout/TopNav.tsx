@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect, FormEvent } from 'react';
+import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import {
   Home,
   Tv,
@@ -11,6 +12,7 @@ import {
   Bell,
   Moon,
   Sun,
+  Monitor,
   LogOut,
   Clock,
   Bookmark,
@@ -21,10 +23,14 @@ import {
   Download,
   Sparkles,
 } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Text } from '@astryxdesign/core/Text';
+import { Heading } from '@astryxdesign/core/Heading';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme, type ThemeMode } from '../../context/ThemeContext';
 import { useArchiveData } from '../../hooks/useArchiveData';
-import { ArchiveNotification } from '../../types/archive';
+import type { ArchiveNotification } from '../../types/archive';
 import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
 
@@ -33,9 +39,457 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const styles = stylex.create({
+  header: {
+    position: 'sticky',
+    top: 0,
+    zIndex: 50,
+    height: '56px',
+    backgroundColor: colorVars['--color-background-surface'],
+    boxShadow: shadowVars['--shadow-low'],
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 768px)': '16px',
+    },
+  },
+  headerInner: {
+    height: '100%',
+    maxWidth: '1440px',
+    marginInline: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+  },
+  leftCluster: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    flex: {
+      default: 1,
+      '@media (min-width: 768px)': 'none',
+    },
+    width: {
+      default: 'auto',
+      '@media (min-width: 768px)': '288px',
+    },
+  },
+  fbLogo: {
+    width: '40px',
+    height: '40px',
+    borderRadius: radiusVars['--radius-full'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    textDecoration: 'none',
+  },
+  searchForm: {
+    position: 'relative',
+    flex: 1,
+    maxWidth: '240px',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '12px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '40px',
+    paddingLeft: '36px',
+    paddingRight: '14px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    outline: 'none',
+  },
+  centerNav: {
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'flex',
+    },
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    flex: 1,
+    maxWidth: '580px',
+    gap: '4px',
+  },
+  centerTab: {
+    position: 'relative',
+    flex: 1,
+    height: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textDecoration: 'none',
+    color: colorVars['--color-icon-secondary'],
+  },
+  centerTabActive: {
+    color: colorVars['--color-accent'],
+  },
+  centerTabHoverBox: {
+    width: '100%',
+    height: '44px',
+    borderRadius: radiusVars['--radius-element'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
+  },
+  centerTabHoverBoxActive: {
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'transparent',
+    },
+  },
+  activeBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: '4px',
+    right: '4px',
+    height: '3px',
+    borderTopLeftRadius: '3px',
+    borderTopRightRadius: '3px',
+    backgroundColor: colorVars['--color-accent'],
+  },
+  rightCluster: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: '8px',
+    width: {
+      default: 'auto',
+      '@media (min-width: 768px)': '288px',
+    },
+  },
+  iconBtn: {
+    width: '40px',
+    height: '40px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: colorVars['--color-neutral'],
+      ':hover': colorVars['--color-border-emphasized'],
+    },
+    color: colorVars['--color-icon-primary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    textDecoration: 'none',
+    transitionProperty: 'background-color, color',
+    transitionDuration: '120ms',
+  },
+  iconBtnActive: {
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
+    },
+    color: colorVars['--color-accent'],
+  },
+  avatarBtn: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    cursor: 'pointer',
+  },
+  avatarChevron: {
+    position: 'absolute',
+    bottom: '-2px',
+    right: '-2px',
+    width: '16px',
+    height: '16px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-neutral'],
+    borderWidth: '2px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-background-surface'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: colorVars['--color-icon-primary'],
+  },
+  popoverNotif: {
+    position: 'absolute',
+    right: 0,
+    top: '48px',
+    width: {
+      default: 'calc(100vw - 24px)',
+      '@media (min-width: 640px)': '360px',
+    },
+    maxHeight: '75vh',
+    overflowY: 'auto',
+    zIndex: 60,
+  },
+  popoverProfile: {
+    position: 'absolute',
+    right: 0,
+    top: '48px',
+    width: {
+      default: 'calc(100vw - 24px)',
+      '@media (min-width: 640px)': '340px',
+    },
+    zIndex: 60,
+  },
+  popoverHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingInline: '8px',
+    paddingBottom: '10px',
+    marginBottom: '8px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  accentLink: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: colorVars['--color-text-accent'],
+    textDecoration: {
+      default: 'none',
+      ':hover': 'underline',
+    },
+  },
+  notifList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  notifItem: {
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+  },
+  centerMsg: {
+    padding: '16px',
+    textAlign: 'center',
+  },
+  profileCardLink: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    boxShadow: shadowVars['--shadow-low'],
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-border'],
+    textDecoration: 'none',
+    backgroundColor: {
+      default: colorVars['--color-background-surface'],
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    marginBottom: '10px',
+  },
+  colMin: {
+    minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  menuSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  themeBox: {
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-muted'],
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    marginBottom: '4px',
+  },
+  themeLabelRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    color: colorVars['--color-text-primary'],
+  },
+  themeSegRow: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '4px',
+  },
+  themeSegBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '5px',
+    paddingBlock: '7px',
+    paddingInline: '8px',
+    borderRadius: radiusVars['--radius-inner'],
+    borderWidth: 0,
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-secondary'],
+  },
+  themeSegBtnActive: {
+    backgroundColor: {
+      default: colorVars['--color-background-surface'],
+      ':hover': colorVars['--color-background-surface'],
+    },
+    color: colorVars['--color-accent'],
+    boxShadow: shadowVars['--shadow-low'],
+  },
+  menuRowBtn: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    paddingBlock: '9px',
+    paddingInline: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    textDecoration: 'none',
+    textAlign: 'left',
+  },
+  menuIconBadge: {
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-neutral'],
+    color: colorVars['--color-icon-primary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  pwaBtn: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    paddingBlock: '9px',
+    paddingInline: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-accent-muted'],
+    color: colorVars['--color-accent'],
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    textAlign: 'left',
+  },
+  pwaIconBadge: {
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-accent'],
+    color: colorVars['--color-on-accent'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  mobileLinks: {
+    display: {
+      default: 'flex',
+      '@media (min-width: 768px)': 'none',
+    },
+    flexDirection: 'column',
+    gap: '2px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    paddingTop: '6px',
+    marginTop: '4px',
+  },
+  mobileLinkItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    paddingBlock: '8px',
+    paddingInline: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    textDecoration: 'none',
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    fontWeight: 500,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+  },
+  mobileBottomNav: {
+    display: {
+      default: 'flex',
+      '@media (min-width: 768px)': 'none',
+    },
+    position: 'fixed',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 50,
+    backgroundColor: colorVars['--color-background-surface'],
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingInline: '4px',
+    paddingTop: '6px',
+    paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
+  },
+  mobileTab: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2px',
+    paddingBlock: '4px',
+    fontSize: '11px',
+    fontWeight: 600,
+    textDecoration: 'none',
+    color: colorVars['--color-text-secondary'],
+  },
+  mobileTabActive: {
+    color: colorVars['--color-accent'],
+  },
+});
+
 export default function TopNav() {
   const { manifest, authEnabled, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -91,37 +545,48 @@ export default function TopNav() {
     { to: '/pages', label: 'Pages', icon: Flag },
   ];
 
+  const themeModes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
+    { id: 'light', label: 'Light', icon: Sun },
+    { id: 'dark', label: 'Dark', icon: Moon },
+    { id: 'system', label: 'System', icon: Monitor },
+  ];
+
   const userName = manifest?.profile.name || 'Enamul Khan';
   const userAvatar = manifest?.profile.avatar || '';
 
   return (
     <>
-      <header className="sticky top-0 z-50 h-14 bg-white dark:bg-fb-dm-card shadow-fb-nav border-b border-black/5 dark:border-fb-dm-border px-3 md:px-4">
-        <div className="h-full max-w-[1440px] mx-auto flex items-center justify-between gap-2">
-          {/* Left: Facebook Logo + Search */}
-          <div className="flex items-center gap-2.5 flex-1 md:flex-none md:w-72">
-            <Link
-              to="/"
-              aria-label="Home"
-              className="w-10 h-10 rounded-full bg-fb-blue text-white font-extrabold text-3xl leading-none flex items-end justify-center overflow-hidden shrink-0 select-none"
-            >
-              <span className="-mb-1">f</span>
+      <header {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.headerInner)}>
+          {/* Left: Official Facebook Circle Mark + Pill Search */}
+          <div {...stylex.props(styles.leftCluster)}>
+            <Link to="/" aria-label="Home" {...stylex.props(styles.fbLogo)}>
+              <svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true">
+                <circle cx="18" cy="18" r="18" fill="#0866FF" />
+                <path
+                  fill="#FFFFFF"
+                  d="M25 23l.8-5H21v-3.5c0-1.4.5-2.5 2.7-2.5H26V7.4c-1.3-.2-2.7-.4-4-.4-4.1 0-7 2.5-7 7v4h-4.5v5H15v12.7c1 .2 2 .3 3 .3s2-.1 3-.3V23h4z"
+                />
+              </svg>
             </Link>
 
-            <form onSubmit={handleSearch} className="relative flex-1 max-w-[240px]">
-              <Search className="w-4 h-4 text-fb-text-light dark:text-fb-dm-text-light absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <form onSubmit={handleSearch} {...stylex.props(styles.searchForm)}>
+              <span {...stylex.props(styles.searchIcon)}>
+                <Search size={16} />
+              </span>
               <input
-                type="text"
+                type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Search Archive"
-                className="w-full h-10 pl-9 pr-3 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-sm text-fb-text dark:text-fb-dm-text placeholder-fb-text-light dark:placeholder-fb-dm-text-light focus:outline-none focus:ring-2 focus:ring-fb-blue"
+                aria-label="Search Archive"
+                {...stylex.props(styles.searchInput)}
               />
             </form>
           </div>
 
           {/* Center: Present-Day Facebook Icon Tabs */}
-          <nav className="hidden md:flex items-center justify-center h-full flex-1 max-w-xl gap-1">
+          <nav {...stylex.props(styles.centerNav)} aria-label="Primary">
             {centerTabs.map(tab => {
               const Icon = tab.icon;
               return (
@@ -130,217 +595,241 @@ export default function TopNav() {
                   to={tab.to}
                   end={tab.end}
                   title={tab.label}
-                  className={({ isActive }) =>
-                    `relative flex-1 h-full flex items-center justify-center transition-colors ${
-                      isActive ? 'text-fb-blue' : 'fb-muted'
-                    }`
-                  }
+                  style={{ textDecoration: 'none' }}
+                  {...stylex.props(styles.centerTab)}
                 >
                   {({ isActive }) => (
-                    <>
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      {...stylex.props(isActive && styles.centerTabActive)}
+                    >
                       <span
-                        className={`w-full h-11 rounded-lg flex items-center justify-center transition-colors ${
-                          isActive
-                            ? ''
-                            : 'hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                        }`}
+                        {...stylex.props(
+                          styles.centerTabHoverBox,
+                          isActive && styles.centerTabHoverBoxActive
+                        )}
                       >
-                        <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 2} />
+                        <Icon size={24} strokeWidth={isActive ? 2.4 : 1.9} />
                       </span>
-                      {isActive && (
-                        <span className="absolute bottom-0 left-1 right-1 h-[3px] bg-fb-blue rounded-t-full" />
-                      )}
-                    </>
+                      {isActive && <span {...stylex.props(styles.activeBar)} />}
+                    </div>
                   )}
                 </NavLink>
               );
             })}
           </nav>
 
-          {/* Right: Messenger, Notifications, Profile Menu */}
-          <div ref={menuRef} className="flex items-center justify-end gap-2 md:w-72 relative">
-            <Link
-              to="/messenger"
-              title="Messenger"
-              className="fb-icon-btn"
-            >
-              <MessageCircle className="w-5 h-5" />
+          {/* Right: Messenger, Notifications, Account */}
+          <div ref={menuRef} {...stylex.props(styles.rightCluster)}>
+            <Link to="/messenger" title="Messenger" {...stylex.props(styles.iconBtn)}>
+              <MessageCircle size={20} />
             </Link>
 
             <button
+              type="button"
               onClick={() => setOpenMenu(m => (m === 'notifications' ? 'none' : 'notifications'))}
               title="Notifications"
-              className={`fb-icon-btn relative ${
-                openMenu === 'notifications' ? '!bg-fb-light !text-fb-blue dark:!bg-fb-blue/20' : ''
-              }`}
+              aria-label="Notifications"
+              {...stylex.props(
+                styles.iconBtn,
+                openMenu === 'notifications' && styles.iconBtnActive
+              )}
             >
-              <Bell className="w-5 h-5" />
+              <Bell size={20} />
             </button>
 
             <button
+              type="button"
               onClick={() => setOpenMenu(m => (m === 'profile' ? 'none' : 'profile'))}
               title="Account"
-              className="relative flex items-center"
+              aria-label="Account"
+              {...stylex.props(styles.avatarBtn)}
             >
               <Avatar src={userAvatar} name={userName} size="md" />
-              <span className="w-4 h-4 rounded-full bg-fb-gray-hover dark:bg-fb-dm-hover border-2 border-white dark:border-fb-dm-card flex items-center justify-center absolute -bottom-0.5 -right-0.5">
-                <ChevronDown className="w-2.5 h-2.5 text-fb-text dark:text-fb-dm-text" />
+              <span {...stylex.props(styles.avatarChevron)}>
+                <ChevronDown size={11} />
               </span>
             </button>
 
             {/* Notifications Popover */}
             {openMenu === 'notifications' && (
-              <div className="absolute right-0 top-12 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[75vh] overflow-y-auto fb-card shadow-fb-popover p-3 z-50">
-                <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-fb-gray-hover dark:border-fb-dm-border">
-                  <h3 className="font-bold text-lg text-fb-text dark:text-fb-dm-text">
-                    Notifications
-                  </h3>
-                  <Link
-                    to="/activity"
-                    onClick={() => setOpenMenu('none')}
-                    className="text-xs font-semibold text-fb-blue hover:underline"
-                  >
-                    Activity Log
-                  </Link>
-                </div>
-                {!notifications ? (
-                  <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light p-4 text-center">
-                    Loading notifications...
-                  </p>
-                ) : notifications.length === 0 ? (
-                  <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light p-4 text-center">
-                    No notifications found.
-                  </p>
-                ) : (
-                  <div className="space-y-1">
-                    {notifications.slice(0, 25).map(n => (
-                      <div
-                        key={n.id}
-                        className="p-2.5 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover transition-colors"
-                      >
-                        <p className="text-sm text-fb-text dark:text-fb-dm-text leading-snug">
-                          {n.text}
-                        </p>
-                        <p className="text-xs text-fb-blue font-medium mt-1">
-                          {formatRelativeTime(n.timestamp)}
-                        </p>
-                      </div>
-                    ))}
+              <div {...stylex.props(styles.popoverNotif)}>
+                <Card padding={3} elevation="high">
+                  <div {...stylex.props(styles.popoverHeader)}>
+                    <Heading level={3} weight="bold">
+                      Notifications
+                    </Heading>
+                    <Link
+                      to="/activity"
+                      onClick={() => setOpenMenu('none')}
+                      {...stylex.props(styles.accentLink)}
+                    >
+                      Activity Log
+                    </Link>
                   </div>
-                )}
+                  {!notifications ? (
+                    <div {...stylex.props(styles.centerMsg)}>
+                      <Text size="sm" color="secondary">
+                        Loading notifications...
+                      </Text>
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div {...stylex.props(styles.centerMsg)}>
+                      <Text size="sm" color="secondary">
+                        No notifications found.
+                      </Text>
+                    </div>
+                  ) : (
+                    <div {...stylex.props(styles.notifList)}>
+                      {notifications.slice(0, 25).map(n => (
+                        <div key={n.id} {...stylex.props(styles.notifItem)}>
+                          <Text size="sm" color="primary" display="block">
+                            {n.text}
+                          </Text>
+                          <Text size="xsm" color="accent" weight="medium" display="block">
+                            {formatRelativeTime(n.timestamp)}
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
               </div>
             )}
 
-            {/* Profile Popover */}
+            {/* Account Popover */}
             {openMenu === 'profile' && (
-              <div className="absolute right-0 top-12 w-[calc(100vw-1.5rem)] sm:w-80 fb-card shadow-fb-popover p-3 z-50 space-y-2">
-                <Link
-                  to="/profile"
-                  onClick={() => setOpenMenu('none')}
-                  className="flex items-center gap-3 p-2.5 rounded-lg shadow-sm border border-black/5 dark:border-white/5 hover:bg-fb-gray dark:hover:bg-fb-dm-hover transition-colors"
-                >
-                  <Avatar src={userAvatar} name={userName} size="md" />
-                  <div className="min-w-0">
-                    <p className="font-bold text-fb-text dark:text-fb-dm-text truncate">{userName}</p>
-                    <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light">
-                      See your profile
-                    </p>
-                  </div>
-                </Link>
-
-                <div className="pt-1 space-y-1">
-                  <button
-                    onClick={toggleTheme}
-                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover text-sm font-medium text-fb-text dark:text-fb-dm-text transition-colors"
+              <div {...stylex.props(styles.popoverProfile)}>
+                <Card padding={3} elevation="high">
+                  <Link
+                    to="/profile"
+                    onClick={() => setOpenMenu('none')}
+                    {...stylex.props(styles.profileCardLink)}
                   >
-                    <span className="flex items-center gap-3">
-                      <span className="w-9 h-9 rounded-full bg-fb-gray-hover dark:bg-fb-dm-hover flex items-center justify-center">
-                        {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-                      </span>
-                      <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-fb-gray-hover dark:bg-fb-dm-border">
-                      {theme === 'dark' ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
+                    <Avatar src={userAvatar} name={userName} size="md" />
+                    <div {...stylex.props(styles.colMin)}>
+                      <Text size="base" weight="bold" color="primary" maxLines={1}>
+                        {userName}
+                      </Text>
+                      <Text size="xsm" color="secondary">
+                        See your profile
+                      </Text>
+                    </div>
+                  </Link>
 
-                  {installPrompt && (
-                    <button
-                      onClick={handleInstallPwa}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-fb-light dark:bg-fb-blue/20 text-fb-blue text-sm font-semibold transition-colors hover:opacity-90"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-fb-blue text-white flex items-center justify-center">
-                        <Download className="w-5 h-5" />
-                      </span>
-                      <span>Install App (PWA)</span>
-                    </button>
-                  )}
+                  <div {...stylex.props(styles.menuSection)}>
+                    {/* Display & Accessibility (3-way Light / Dark / System) */}
+                    <div {...stylex.props(styles.themeBox)}>
+                      <div {...stylex.props(styles.themeLabelRow)}>
+                        <Moon size={16} />
+                        <Text size="sm" weight="semibold" color="primary">
+                          Display &amp; Accessibility
+                        </Text>
+                      </div>
+                      <div {...stylex.props(styles.themeSegRow)} role="radiogroup" aria-label="Theme mode">
+                        {themeModes.map(m => {
+                          const Icon = m.icon;
+                          const active = theme === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setTheme(m.id)}
+                              {...stylex.props(
+                                styles.themeSegBtn,
+                                active && styles.themeSegBtnActive
+                              )}
+                            >
+                              <Icon size={14} />
+                              <span>{m.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                  {/* Quick links for mobile convenience */}
-                  <div className="md:hidden border-t border-fb-gray-hover dark:border-fb-dm-border pt-1 space-y-0.5">
-                    {[
-                      { to: '/memories', label: 'Memories', icon: Clock },
-                      { to: '/photos', label: 'Photos & Albums', icon: ImageIcon },
-                      { to: '/stories', label: 'Stories Archive', icon: Sparkles },
-                      { to: '/saved', label: 'Saved', icon: Bookmark },
-                      { to: '/events', label: 'Events', icon: Calendar },
-                      { to: '/activity', label: 'Activity Log', icon: Activity },
-                    ].map(item => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => setOpenMenu('none')}
-                          className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover text-sm font-medium text-fb-text dark:text-fb-dm-text"
-                        >
-                          <Icon className="w-4 h-4 text-fb-blue" />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
+                    {installPrompt && (
+                      <button
+                        type="button"
+                        onClick={handleInstallPwa}
+                        {...stylex.props(styles.pwaBtn)}
+                      >
+                        <span {...stylex.props(styles.pwaIconBadge)}>
+                          <Download size={18} />
+                        </span>
+                        <span>Install App (PWA)</span>
+                      </button>
+                    )}
+
+                    {/* Quick links for mobile */}
+                    <div {...stylex.props(styles.mobileLinks)}>
+                      {[
+                        { to: '/memories', label: 'Memories', icon: Clock },
+                        { to: '/photos', label: 'Photos & Albums', icon: ImageIcon },
+                        { to: '/stories', label: 'Stories Archive', icon: Sparkles },
+                        { to: '/saved', label: 'Saved', icon: Bookmark },
+                        { to: '/events', label: 'Events', icon: Calendar },
+                        { to: '/activity', label: 'Activity Log', icon: Activity },
+                      ].map(item => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setOpenMenu('none')}
+                            {...stylex.props(styles.mobileLinkItem)}
+                          >
+                            <Icon size={16} color="var(--color-accent)" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {authEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenMenu('none');
+                          logout();
+                        }}
+                        {...stylex.props(styles.menuRowBtn)}
+                      >
+                        <span {...stylex.props(styles.menuIconBadge)}>
+                          <LogOut size={18} />
+                        </span>
+                        <span>Log Out</span>
+                      </button>
+                    )}
                   </div>
-
-                  {authEnabled && (
-                    <button
-                      onClick={() => {
-                        setOpenMenu('none');
-                        logout();
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-fb-gray dark:hover:bg-fb-dm-hover text-sm font-medium text-fb-text dark:text-fb-dm-text transition-colors"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-fb-gray-hover dark:bg-fb-dm-hover flex items-center justify-center">
-                        <LogOut className="w-5 h-5" />
-                      </span>
-                      <span>Log Out</span>
-                    </button>
-                  )}
-                </div>
+                </Card>
               </div>
             )}
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Nav (with iOS safe-area inset) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-fb-dm-card/95 backdrop-blur-md border-t border-black/10 dark:border-fb-dm-border flex items-center justify-around px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+      {/* Mobile Bottom Nav */}
+      <nav {...stylex.props(styles.mobileBottomNav)} aria-label="Mobile Navigation">
         {centerTabs.map(tab => {
           const Icon = tab.icon;
           return (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-medium ${
-                  isActive
-                    ? 'text-fb-blue'
-                    : 'text-fb-text-light dark:text-fb-dm-text-light'
-                }`
-              }
-            >
-              <Icon className="w-5 h-5 mb-0.5" />
-              <span>{tab.label}</span>
+            <NavLink key={tab.to} to={tab.to} end={tab.end} style={{ flex: 1, textDecoration: 'none' }}>
+              {({ isActive }) => (
+                <span {...stylex.props(styles.mobileTab, isActive && styles.mobileTabActive)}>
+                  <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
+                  <span>{tab.label}</span>
+                </span>
+              )}
             </NavLink>
           );
         })}

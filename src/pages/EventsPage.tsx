@@ -1,12 +1,75 @@
 import { useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Calendar, MapPin } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { EventsData } from '../types/archive';
+import type { EventsData } from '../types/archive';
 import { formatFullDate } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 type EventTab = 'hosted' | 'joined' | 'interested' | 'invited' | 'declined';
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+  },
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  eventRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '16px',
+  },
+  dateBox: {
+    width: '56px',
+    height: '56px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-red'],
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-border-red'],
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  monthLabel: {
+    fontSize: '10px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    color: colorVars['--color-text-red'],
+  },
+  dayNum: {
+    fontSize: '18px',
+    fontWeight: 800,
+    lineHeight: 1.1,
+    color: colorVars['--color-text-primary'],
+  },
+  placeRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    marginTop: '4px',
+    fontSize: '12px',
+    color: colorVars['--color-text-secondary'],
+  },
+  desc: {
+    marginTop: '8px',
+    marginBottom: 0,
+    fontSize: '14px',
+    lineHeight: 1.5,
+    color: colorVars['--color-text-primary'],
+    whiteSpace: 'pre-wrap',
+  },
+});
 
 export default function EventsPage() {
   const { data, loading } = useArchiveData<EventsData>('events/index.json');
@@ -23,10 +86,10 @@ export default function EventsPage() {
   const list = data ? data[tab] : [];
 
   return (
-    <div className="max-w-[1000px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Calendar className="w-6 h-6" />}
-        iconBgClass="bg-rose-100 dark:bg-rose-950/50 text-rose-500"
+        icon={<Calendar size={22} />}
+        tone="red"
         title="Events"
         subtitle="Events you hosted, attended, or were invited to"
         tabs={tabs}
@@ -38,42 +101,42 @@ export default function EventsPage() {
         <PostSkeleton count={3} />
       ) : list.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="w-6 h-6" />}
+          icon={<Calendar size={24} />}
           title="No events in this category"
           description="Try switching to another tab above."
         />
       ) : (
-        <div className="space-y-3">
+        <div {...stylex.props(styles.stack)}>
           {list.map((ev, idx) => (
-            <div key={`${ev.name}-${idx}`} className="fb-card p-4 flex items-start gap-4">
-              <div className="w-14 h-14 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex flex-col items-center justify-center shrink-0">
-                <span className="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">
-                  {ev.startTimestamp
-                    ? new Date(ev.startTimestamp * 1000).toLocaleDateString('en-US', { month: 'short' })
-                    : 'EVT'}
-                </span>
-                <span className="text-lg font-extrabold text-fb-text dark:text-fb-dm-text leading-none">
-                  {ev.startTimestamp ? new Date(ev.startTimestamp * 1000).getDate() : '—'}
-                </span>
+            <Card key={`${ev.name}-${idx}`} padding={4} elevation="low">
+              <div {...stylex.props(styles.eventRow)}>
+                <div {...stylex.props(styles.dateBox)}>
+                  <span {...stylex.props(styles.monthLabel)}>
+                    {ev.startTimestamp
+                      ? new Date(ev.startTimestamp * 1000).toLocaleDateString('en-US', { month: 'short' })
+                      : 'EVT'}
+                  </span>
+                  <span {...stylex.props(styles.dayNum)}>
+                    {ev.startTimestamp ? new Date(ev.startTimestamp * 1000).getDate() : '—'}
+                  </span>
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <Text size="base" weight="bold" color="primary" display="block">
+                    {ev.name}
+                  </Text>
+                  <Text size="xsm" color="accent" weight="medium" display="block">
+                    {formatFullDate(ev.startTimestamp)}
+                  </Text>
+                  {ev.place && (
+                    <div {...stylex.props(styles.placeRow)}>
+                      <MapPin size={14} style={{ flexShrink: 0 }} />
+                      <span>{ev.place}</span>
+                    </div>
+                  )}
+                  {ev.description && <p {...stylex.props(styles.desc)}>{ev.description}</p>}
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-base text-fb-text dark:text-fb-dm-text">{ev.name}</h3>
-                <p className="text-xs text-fb-blue font-medium mt-0.5">
-                  {formatFullDate(ev.startTimestamp)}
-                </p>
-                {ev.place && (
-                  <p className="text-xs fb-muted mt-1 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>{ev.place}</span>
-                  </p>
-                )}
-                {ev.description && (
-                  <p className="text-sm text-fb-text dark:text-fb-dm-text mt-2 leading-relaxed whitespace-pre-wrap">
-                    {ev.description}
-                  </p>
-                )}
-              </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

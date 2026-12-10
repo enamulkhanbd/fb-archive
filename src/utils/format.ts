@@ -55,13 +55,13 @@ export function getInitials(name: string): string {
 }
 
 const AVATAR_GRADIENTS = [
-  'from-blue-500 to-indigo-600',
-  'from-emerald-500 to-teal-600',
-  'from-violet-500 to-purple-600',
-  'from-rose-500 to-pink-600',
-  'from-amber-500 to-orange-600',
-  'from-cyan-500 to-sky-600',
-  'from-fuchsia-500 to-purple-600',
+  'linear-gradient(135deg, #3B82F6 0%, #4F46E5 100%)',
+  'linear-gradient(135deg, #10B981 0%, #0D9488 100%)',
+  'linear-gradient(135deg, #8B5CF6 0%, #9333EA 100%)',
+  'linear-gradient(135deg, #F43F5E 0%, #DB2777 100%)',
+  'linear-gradient(135deg, #F59E0B 0%, #EA580C 100%)',
+  'linear-gradient(135deg, #06B6D4 0%, #0284C7 100%)',
+  'linear-gradient(135deg, #D946EF 0%, #7C3AED 100%)',
 ];
 
 export function getAvatarGradient(name: string): string {

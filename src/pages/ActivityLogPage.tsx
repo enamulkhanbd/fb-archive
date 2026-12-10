@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Activity, MessageSquare, ThumbsUp, Bell, Search as SearchIcon } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
-import {
+import type {
   ActivityComment,
   ActivityReaction,
   ArchiveNotification,
@@ -21,6 +26,69 @@ const REACTION_EMOJI: Record<string, string> = {
   ANGER: '😡',
   CARE: '🤗',
 };
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  commentBubble: {
+    marginTop: '8px',
+    marginBottom: 0,
+    paddingBlock: '10px',
+    paddingInline: '14px',
+    borderRadius: '16px',
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    lineHeight: 1.5,
+    whiteSpace: 'pre-wrap',
+  },
+  chipRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  chip: {
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-background-muted'],
+    fontSize: '12px',
+    fontWeight: 600,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    color: colorVars['--color-text-primary'],
+  },
+  listRow: {
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  listRowLast: {
+    borderBottomWidth: 0,
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingTop: '8px',
+  },
+});
 
 export default function ActivityLogPage() {
   const [tab, setTab] = useState<ActivityTab>('comments');
@@ -68,121 +136,130 @@ export default function ActivityLogPage() {
   }, [tab, reactionPage]);
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-4">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Activity className="w-6 h-6" />}
-        iconBgClass="bg-amber-100 dark:bg-amber-950/50 text-amber-500"
+        icon={<Activity size={22} />}
+        tone="amber"
         title="Activity Log"
         subtitle={`${formatCount(commentsIdx?.total || 0)} comments · ${formatCount(reactionsIdx?.total || 0)} reactions`}
         tabs={[
-          { id: 'comments', label: 'Comments', count: formatCount(commentsIdx?.total || 0), icon: <MessageSquare className="w-4 h-4" /> },
-          { id: 'reactions', label: 'Reactions', count: formatCount(reactionsIdx?.total || 0), icon: <ThumbsUp className="w-4 h-4" /> },
-          { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" /> },
-          { id: 'searches', label: 'Search History', icon: <SearchIcon className="w-4 h-4" /> },
+          { id: 'comments', label: 'Comments', count: formatCount(commentsIdx?.total || 0), icon: <MessageSquare size={15} /> },
+          { id: 'reactions', label: 'Reactions', count: formatCount(reactionsIdx?.total || 0), icon: <ThumbsUp size={15} /> },
+          { id: 'notifications', label: 'Notifications', icon: <Bell size={15} /> },
+          { id: 'searches', label: 'Search History', icon: <SearchIcon size={15} /> },
         ]}
         activeTab={tab}
         onTabChange={setTab}
       />
 
-      {/* COMMENTS */}
       {tab === 'comments' && (
-        <div className="space-y-2.5">
+        <div {...stylex.props(styles.stack)}>
           {comments.map(c => (
-            <div key={c.id} className="fb-card p-4">
-              <div className="flex items-center justify-between gap-2 text-xs fb-muted mb-1.5">
-                <span className="font-semibold text-fb-text dark:text-fb-dm-text">{c.title}</span>
-                <span className="shrink-0">{formatFullDate(c.timestamp)}</span>
+            <Card key={c.id} padding={4} elevation="low">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <Text size="xsm" weight="semibold" color="primary">{c.title}</Text>
+                <Text size="xsm" color="secondary">{formatFullDate(c.timestamp)}</Text>
               </div>
-              {c.text && (
-                <p className="text-sm text-fb-text dark:text-fb-dm-text bg-fb-gray dark:bg-fb-dm-hover rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap">
-                  {c.text}
-                </p>
-              )}
-            </div>
+              {c.text && <p {...stylex.props(styles.commentBubble)}>{c.text}</p>}
+            </Card>
           ))}
           {commentsIdx && commentPage < commentsIdx.totalPages && (
-            <div className="text-center pt-2">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More Comments (${comments.length} / ${formatCount(commentsIdx.total)})`}
                 onClick={() => setCommentPage(p => p + 1)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More Comments ({comments.length} / {formatCount(commentsIdx.total)})
-              </button>
+              />
             </div>
           )}
         </div>
       )}
 
-      {/* REACTIONS */}
       {tab === 'reactions' && (
-        <div className="space-y-4">
+        <div {...stylex.props(styles.stack)}>
           {reactionsIdx?.breakdown && (
-            <div className="fb-card p-4 flex flex-wrap gap-2">
-              {Object.entries(reactionsIdx.breakdown)
-                .sort((a, b) => b[1] - a[1])
-                .map(([type, count]) => (
-                  <div
-                    key={type}
-                    className="px-3 py-1.5 rounded-full bg-fb-gray dark:bg-fb-dm-hover text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    <span>{REACTION_EMOJI[type] || '👍'}</span>
-                    <span>{type}</span>
-                    <span className="text-fb-blue">{formatCount(count)}</span>
-                  </div>
-                ))}
-            </div>
+            <Card padding={4} elevation="low">
+              <div {...stylex.props(styles.chipRow)}>
+                {Object.entries(reactionsIdx.breakdown)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([type, count]) => (
+                    <div key={type} {...stylex.props(styles.chip)}>
+                      <span>{REACTION_EMOJI[type] || '👍'}</span>
+                      <span>{type}</span>
+                      <Text size="xsm" color="accent" weight="bold">{formatCount(count)}</Text>
+                    </div>
+                  ))}
+              </div>
+            </Card>
           )}
 
-          <div className="fb-card divide-y fb-divider">
+          <Card padding={0} elevation="low">
             {reactions.map((r, idx) => (
-              <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3 text-sm">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-lg">{REACTION_EMOJI[r.reaction] || '👍'}</span>
-                  <span className="truncate">{r.title}</span>
+              <div
+                key={idx}
+                {...stylex.props(
+                  styles.listRow,
+                  idx === reactions.length - 1 && styles.listRowLast
+                )}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  <span style={{ fontSize: '18px' }}>{REACTION_EMOJI[r.reaction] || '👍'}</span>
+                  <Text size="sm" color="primary" maxLines={1}>{r.title}</Text>
                 </div>
-                <span className="text-xs fb-muted shrink-0">{formatFullDate(r.timestamp)}</span>
+                <Text size="xsm" color="secondary" style={{ flexShrink: 0 }}>
+                  {formatFullDate(r.timestamp)}
+                </Text>
               </div>
             ))}
-          </div>
+          </Card>
 
           {reactionsIdx && reactionPage < reactionsIdx.totalPages && (
-            <div className="text-center pt-2">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More Reactions (${formatCount(reactions.length)} / ${formatCount(reactionsIdx.total)})`}
                 onClick={() => setReactionPage(p => p + 1)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More Reactions ({formatCount(reactions.length)} / {formatCount(reactionsIdx.total)})
-              </button>
+              />
             </div>
           )}
         </div>
       )}
 
-      {/* NOTIFICATIONS */}
       {tab === 'notifications' && (
-        <div className="fb-card divide-y fb-divider">
-          {(notifications || []).map(n => (
-            <div key={n.id} className="p-4 flex items-start justify-between gap-3">
-              <p className="text-sm leading-relaxed">{n.text}</p>
-              <span className="text-xs fb-muted shrink-0">{formatFullDate(n.timestamp)}</span>
+        <Card padding={0} elevation="low">
+          {(notifications || []).map((n, idx, arr) => (
+            <div
+              key={n.id}
+              {...stylex.props(styles.listRow, idx === arr.length - 1 && styles.listRowLast)}
+            >
+              <Text size="sm" color="primary">{n.text}</Text>
+              <Text size="xsm" color="secondary" style={{ flexShrink: 0 }}>
+                {formatFullDate(n.timestamp)}
+              </Text>
             </div>
           ))}
-        </div>
+        </Card>
       )}
 
-      {/* SEARCH HISTORY */}
       {tab === 'searches' && (
-        <div className="fb-card divide-y fb-divider">
-          {(searches || []).map(s => (
-            <div key={s.id} className="p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 text-sm font-medium">
-                <SearchIcon className="w-4 h-4 fb-muted" />
-                <span>{s.query}</span>
+        <Card padding={0} elevation="low">
+          {(searches || []).map((s, idx, arr) => (
+            <div
+              key={s.id}
+              {...stylex.props(styles.listRow, idx === arr.length - 1 && styles.listRowLast)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <SearchIcon size={15} color="var(--color-icon-secondary)" />
+                <Text size="sm" weight="medium" color="primary">{s.query}</Text>
               </div>
-              <span className="text-xs fb-muted shrink-0">{formatFullDate(s.timestamp)}</span>
+              <Text size="xsm" color="secondary" style={{ flexShrink: 0 }}>
+                {formatFullDate(s.timestamp)}
+              </Text>
             </div>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

@@ -1,7 +1,12 @@
 import { useState, useMemo } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { UserCheck, Search, ArrowUpDown } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { FriendsData } from '../types/archive';
+import type { FriendsData } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PageHeader from '../components/ui/PageHeader';
@@ -9,6 +14,61 @@ import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 type FriendsTab = 'friends' | 'followers' | 'following' | 'received' | 'sent' | 'removed';
 const PAGE_SIZE = 60;
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '1000px',
+    marginInline: 'auto',
+  },
+  searchWrap: {
+    position: 'relative',
+    flex: 1,
+    width: {
+      default: '100%',
+      '@media (min-width: 640px)': '240px',
+    },
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '11px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '36px',
+    paddingLeft: '34px',
+    paddingRight: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '13px',
+    outline: 'none',
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 640px)': 'repeat(2, 1fr)',
+      '@media (min-width: 1024px)': 'repeat(3, 1fr)',
+    },
+    gap: '12px',
+  },
+  personRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  loadMoreWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '24px',
+  },
+});
 
 export default function FriendsPage() {
   const { data, loading } = useArchiveData<FriendsData>('friends/index.json');
@@ -51,9 +111,10 @@ export default function FriendsPage() {
   }, [data, tab, query, sort]);
 
   return (
-    <div className="max-w-[1000px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<UserCheck className="w-6 h-6" />}
+        icon={<UserCheck size={22} />}
+        tone="blue"
         title="Friends"
         subtitle={`${formatCount(data?.friends.length || 0)} friends · ${formatCount(data?.followers.length || 0)} followers`}
         tabs={tabs}
@@ -64,28 +125,31 @@ export default function FriendsPage() {
         }}
         actions={
           <>
-            <div className="relative flex-1 sm:w-60">
-              <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div {...stylex.props(styles.searchWrap)}>
+              <span {...stylex.props(styles.searchIcon)}>
+                <Search size={15} />
+              </span>
               <input
-                type="text"
+                type="search"
                 value={query}
                 onChange={e => {
                   setQuery(e.target.value);
                   setVisible(PAGE_SIZE);
                 }}
                 placeholder="Search by name..."
-                className="fb-input pl-9 pr-3"
+                aria-label="Search by name"
+                {...stylex.props(styles.searchInput)}
               />
             </div>
-            <button
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<ArrowUpDown size={14} />}
+              label={sort === 'newest' ? 'Newest' : sort === 'oldest' ? 'Oldest' : 'A–Z'}
               onClick={() =>
                 setSort(s => (s === 'newest' ? 'oldest' : s === 'oldest' ? 'az' : 'newest'))
               }
-              className="fb-btn-secondary h-9 px-3 text-xs flex items-center gap-1.5 shrink-0"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{sort === 'newest' ? 'Newest' : sort === 'oldest' ? 'Oldest' : 'A–Z'}</span>
-            </button>
+            />
           </>
         }
       />
@@ -94,42 +158,41 @@ export default function FriendsPage() {
         <GridSkeleton count={12} />
       ) : list.length === 0 ? (
         <EmptyState
-          icon={<UserCheck className="w-6 h-6" />}
+          icon={<UserCheck size={24} />}
           title="No people found"
           description={query ? `No matches for "${query}".` : 'No entries in this category.'}
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div {...stylex.props(styles.grid)}>
             {list.slice(0, visible).map((person, idx) => (
-              <div
-                key={`${person.name}-${person.timestamp}-${idx}`}
-                className="fb-card p-3.5 flex items-center gap-3 hover:shadow-md transition-shadow"
-              >
-                <Avatar name={person.name} size="lg" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[15px] text-fb-text dark:text-fb-dm-text truncate">
-                    {person.name}
-                  </p>
-                  {person.timestamp > 0 && (
-                    <p className="text-xs fb-muted mt-0.5">
-                      {tab === 'friends' ? 'Friends since ' : ''}
-                      {formatShortDate(person.timestamp)}
-                    </p>
-                  )}
+              <Card key={`${person.name}-${person.timestamp}-${idx}`} padding={3} elevation="low">
+                <div {...stylex.props(styles.personRow)}>
+                  <Avatar name={person.name} size="lg" />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <Text size="base" weight="semibold" color="primary" maxLines={1} display="block">
+                      {person.name}
+                    </Text>
+                    {person.timestamp > 0 && (
+                      <Text size="xsm" color="secondary" display="block">
+                        {tab === 'friends' ? 'Friends since ' : ''}
+                        {formatShortDate(person.timestamp)}
+                      </Text>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
 
           {visible < list.length && (
-            <div className="text-center mt-6">
-              <button
+            <div {...stylex.props(styles.loadMoreWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More (${formatCount(list.length - visible)} remaining)`}
                 onClick={() => setVisible(v => v + PAGE_SIZE)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More ({formatCount(list.length - visible)} remaining)
-              </button>
+              />
             </div>
           )}
         </>

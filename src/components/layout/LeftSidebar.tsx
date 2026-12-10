@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import {
   Users,
   Clock,
@@ -12,9 +13,80 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
 import { formatCount } from '../../utils/format';
 import Avatar from '../Avatar';
+
+const styles = stylex.create({
+  aside: {
+    display: {
+      default: 'none',
+      '@media (min-width: 1024px)': 'block',
+    },
+    width: '280px',
+    flexShrink: 0,
+    position: 'sticky',
+    top: '68px',
+    height: 'calc(100vh - 76px)',
+    overflowY: 'auto',
+    paddingRight: '4px',
+  },
+  nav: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  navRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+    paddingBlock: '9px',
+    paddingInline: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    fontSize: '15px',
+    fontWeight: 500,
+    color: colorVars['--color-text-primary'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    transitionProperty: 'background-color, color',
+    transitionDuration: '120ms',
+  },
+  navRowActive: {
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
+    },
+    color: colorVars['--color-accent'],
+    fontWeight: 600,
+  },
+  rowLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    minWidth: 0,
+  },
+  truncate: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  footer: {
+    marginTop: '20px',
+    paddingInline: '12px',
+    paddingTop: '14px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+});
 
 export default function LeftSidebar() {
   const { manifest } = useAuth();
@@ -23,67 +95,64 @@ export default function LeftSidebar() {
   const counts = manifest?.counts;
 
   const items = [
-    { to: '/friends', label: 'Friends', icon: UserCheck, color: 'text-sky-500', badge: counts?.friends },
-    { to: '/memories', label: 'Memories', icon: Clock, color: 'text-blue-500' },
-    { to: '/saved', label: 'Saved', icon: Bookmark, color: 'text-purple-500', badge: counts?.savedItems },
-    { to: '/groups', label: 'Groups', icon: Users, color: 'text-fb-blue', badge: counts?.groups },
-    { to: '/watch', label: 'Video', icon: Tv, color: 'text-cyan-500', badge: counts?.videos },
-    { to: '/photos', label: 'Photos & Albums', icon: ImageIcon, color: 'text-emerald-500', badge: counts?.photos },
-    { to: '/stories', label: 'Stories Archive', icon: Sparkles, color: 'text-pink-500', badge: counts?.stories },
-    { to: '/messenger', label: 'Messenger', icon: MessageCircle, color: 'text-indigo-500', badge: counts?.messageThreads },
-    { to: '/pages', label: 'Pages', icon: Flag, color: 'text-orange-500', badge: counts?.pagesLiked },
-    { to: '/events', label: 'Events', icon: Calendar, color: 'text-rose-500', badge: counts?.events },
-    { to: '/activity', label: 'Activity Log', icon: Activity, color: 'text-amber-500' },
+    { to: '/friends', label: 'Friends', icon: UserCheck, color: '#0EA5E9', badge: counts?.friends },
+    { to: '/memories', label: 'Memories', icon: Clock, color: '#1877F2' },
+    { to: '/saved', label: 'Saved', icon: Bookmark, color: '#A855F7', badge: counts?.savedItems },
+    { to: '/groups', label: 'Groups', icon: Users, color: '#0866FF', badge: counts?.groups },
+    { to: '/watch', label: 'Video', icon: Tv, color: '#06B6D4', badge: counts?.videos },
+    { to: '/photos', label: 'Photos & Albums', icon: ImageIcon, color: '#10B981', badge: counts?.photos },
+    { to: '/stories', label: 'Stories Archive', icon: Sparkles, color: '#EC4899', badge: counts?.stories },
+    { to: '/messenger', label: 'Messenger', icon: MessageCircle, color: '#6366F1', badge: counts?.messageThreads },
+    { to: '/pages', label: 'Pages', icon: Flag, color: '#F97316', badge: counts?.pagesLiked },
+    { to: '/events', label: 'Events', icon: Calendar, color: '#F43F5E', badge: counts?.events },
+    { to: '/activity', label: 'Activity Log', icon: Activity, color: '#F59E0B' },
   ];
 
   return (
-    <aside className="hidden lg:block w-[280px] shrink-0 sticky top-16 h-[calc(100vh-4.5rem)] overflow-y-auto pr-1">
-      <nav className="space-y-0.5">
-        <NavLink
-          to="/profile"
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-2.5 py-2 rounded-xl font-medium text-[15px] transition-colors ${
-              isActive
-                ? 'bg-fb-light dark:bg-fb-blue/15 text-fb-blue'
-                : 'text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-hover'
-            }`
-          }
-        >
-          <Avatar src={userAvatar} name={userName} size="sm" />
-          <span className="truncate font-semibold">{userName}</span>
+    <aside {...stylex.props(styles.aside)}>
+      <nav {...stylex.props(styles.nav)} aria-label="Shortcuts">
+        <NavLink to="/profile" style={{ textDecoration: 'none' }}>
+          {({ isActive }) => (
+            <div {...stylex.props(styles.navRow, isActive && styles.navRowActive)}>
+              <span {...stylex.props(styles.rowLeft)}>
+                <Avatar src={userAvatar} name={userName} size="sm" />
+                <span {...stylex.props(styles.truncate)} style={{ fontWeight: 600 }}>
+                  {userName}
+                </span>
+              </span>
+            </div>
+          )}
         </NavLink>
 
         {items.map(item => {
           const Icon = item.icon;
           return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl font-medium text-[15px] transition-colors ${
-                  isActive
-                    ? 'bg-fb-light dark:bg-fb-blue/15 text-fb-blue'
-                    : 'text-fb-text dark:text-fb-dm-text hover:bg-fb-gray-hover dark:hover:bg-fb-dm-hover'
-                }`
-              }
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <Icon className={`w-6 h-6 shrink-0 ${item.color}`} />
-                <span className="truncate">{item.label}</span>
-              </span>
-              {typeof item.badge === 'number' && item.badge > 0 && (
-                <span className="text-xs text-fb-text-light dark:text-fb-dm-text-light font-normal">
-                  {formatCount(item.badge)}
-                </span>
+            <NavLink key={item.to} to={item.to} style={{ textDecoration: 'none' }}>
+              {({ isActive }) => (
+                <div {...stylex.props(styles.navRow, isActive && styles.navRowActive)}>
+                  <span {...stylex.props(styles.rowLeft)}>
+                    <Icon size={22} color={isActive ? 'currentColor' : item.color} style={{ flexShrink: 0 }} />
+                    <span {...stylex.props(styles.truncate)}>{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <Text size="xsm" color="secondary">
+                      {formatCount(item.badge)}
+                    </Text>
+                  )}
+                </div>
               )}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="mt-6 px-3 pt-4 border-t border-fb-gray-dark/60 dark:border-fb-dm-border text-xs text-fb-text-light dark:text-fb-dm-text-light space-y-1">
-        <p className="font-semibold">Personal Facebook Archive</p>
-        <p>100% private · Your exported data</p>
+      <div {...stylex.props(styles.footer)}>
+        <Text size="xsm" weight="semibold" color="secondary">
+          Personal Facebook Archive
+        </Text>
+        <Text size="xsm" color="secondary">
+          100% private · Your exported data
+        </Text>
       </div>
     </aside>
   );

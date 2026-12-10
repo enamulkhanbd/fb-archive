@@ -1,11 +1,87 @@
 import { useState } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Clock, Calendar } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { ArchivePost } from '../types/archive';
+import type { ArchivePost } from '../types/archive';
 import { formatMonthName } from '../utils/format';
 import PostCard from '../components/PostCard';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
+
+const styles = stylex.create({
+  feedCol: {
+    maxWidth: '680px',
+    marginInline: 'auto',
+  },
+  heroCard: {
+    marginBottom: '16px',
+    overflow: 'hidden',
+  },
+  heroBanner: {
+    backgroundImage: 'linear-gradient(120deg, #1D4ED8 0%, #0866FF 55%, #0EA5E9 100%)',
+    padding: '24px',
+    color: '#FFFFFF',
+  },
+  heroEyebrow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '12px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    opacity: 0.9,
+    marginBottom: '4px',
+  },
+  heroTitle: {
+    fontSize: '28px',
+    fontWeight: 800,
+    margin: 0,
+    lineHeight: 1.2,
+  },
+  heroSub: {
+    fontSize: '14px',
+    opacity: 0.92,
+    marginTop: '4px',
+    marginBottom: 0,
+  },
+  pickerBar: {
+    padding: '14px 16px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  pickerLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+  },
+  select: {
+    height: '34px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '13px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  yearHeading: {
+    fontSize: '12px',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: colorVars['--color-text-accent'],
+    paddingInline: '8px',
+    marginBottom: '6px',
+  },
+});
 
 export default function MemoriesPage() {
   const now = new Date();
@@ -21,31 +97,33 @@ export default function MemoriesPage() {
   const memories = onThisDay?.[key] || [];
 
   return (
-    <div className="max-w-[680px] mx-auto">
-      <div className="fb-card overflow-hidden mb-4">
-        <div className="bg-gradient-to-r from-blue-600 via-fb-blue to-sky-500 p-6 text-white">
-          <div className="flex items-center gap-2 text-white/90 text-xs font-semibold uppercase tracking-wider mb-1">
-            <Clock className="w-4 h-4" />
+    <div {...stylex.props(styles.feedCol)}>
+      <Card padding={0} elevation="low" xstyle={styles.heroCard}>
+        <div {...stylex.props(styles.heroBanner)}>
+          <div {...stylex.props(styles.heroEyebrow)}>
+            <Clock size={15} />
             <span>On This Day</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold">
+          <h1 {...stylex.props(styles.heroTitle)}>
             {formatMonthName(month)} {day}
           </h1>
-          <p className="text-sm text-white/90 mt-1">
+          <p {...stylex.props(styles.heroSub)}>
             {memories.length} {memories.length === 1 ? 'memory' : 'memories'} across the years
           </p>
         </div>
 
-        {/* Date Picker */}
-        <div className="p-4 flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold fb-muted flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-fb-blue" />
-            Browse any date:
+        <div {...stylex.props(styles.pickerBar)}>
+          <span {...stylex.props(styles.pickerLabel)}>
+            <Calendar size={15} color="var(--color-accent)" />
+            <Text size="xsm" weight="semibold" color="secondary">
+              Browse any date:
+            </Text>
           </span>
           <select
             value={month}
             onChange={e => setMonth(Number(e.target.value))}
-            className="fb-select"
+            aria-label="Month"
+            {...stylex.props(styles.select)}
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
               <option key={m} value={m}>
@@ -56,7 +134,8 @@ export default function MemoriesPage() {
           <select
             value={day}
             onChange={e => setDay(Number(e.target.value))}
-            className="fb-select"
+            aria-label="Day"
+            {...stylex.props(styles.select)}
           >
             {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
               <option key={d} value={d}>
@@ -64,35 +143,35 @@ export default function MemoriesPage() {
               </option>
             ))}
           </select>
-          <button
+          <Button
+            size="sm"
+            variant="secondary"
+            label="Today"
             onClick={() => {
               const t = new Date();
               setMonth(t.getMonth() + 1);
               setDay(t.getDate());
             }}
-            className="fb-btn-secondary h-9 text-xs px-3"
-          >
-            Today
-          </button>
+          />
         </div>
-      </div>
+      </Card>
 
       {loading ? (
         <PostSkeleton count={2} />
       ) : memories.length === 0 ? (
         <EmptyState
-          icon={<Clock className="w-6 h-6" />}
+          icon={<Clock size={24} />}
           title={`No posts on ${formatMonthName(month)} ${day}`}
           description="Try picking another month or day above to explore memories across the years."
         />
       ) : (
-        <div className="space-y-4">
+        <div>
           {memories.map(post => {
             const year = new Date(post.timestamp * 1000).getUTCFullYear();
             const yearsAgo = now.getFullYear() - year;
             return (
               <div key={post.id}>
-                <div className="text-xs font-bold uppercase tracking-wider text-fb-blue px-2 mb-1.5">
+                <div {...stylex.props(styles.yearHeading)}>
                   {year}{' '}
                   {yearsAgo > 0 ? `· ${yearsAgo} ${yearsAgo === 1 ? 'year' : 'years'} ago` : ''}
                 </div>

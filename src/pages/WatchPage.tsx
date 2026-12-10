@@ -1,14 +1,88 @@
 import { useState, useMemo } from 'react';
+import * as stylex from '@stylexjs/stylex';
 import { Tv, Search } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
 import { useAuth } from '../context/AuthContext';
-import { ArchiveVideo } from '../types/archive';
+import type { ArchiveVideo } from '../types/archive';
 import { formatFullDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PageHeader from '../components/ui/PageHeader';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const PAGE_SIZE = 12;
+
+const styles = stylex.create({
+  shell: {
+    maxWidth: '680px',
+    marginInline: 'auto',
+  },
+  searchWrap: {
+    position: 'relative',
+    width: {
+      default: '100%',
+      '@media (min-width: 640px)': '240px',
+    },
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '11px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: colorVars['--color-icon-secondary'],
+    pointerEvents: 'none',
+    display: 'flex',
+  },
+  searchInput: {
+    width: '100%',
+    height: '36px',
+    paddingLeft: '34px',
+    paddingRight: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '13px',
+    outline: 'none',
+  },
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  videoHeader: {
+    padding: '14px 16px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  descText: {
+    paddingInline: '16px',
+    paddingBottom: '12px',
+    fontSize: '15px',
+    lineHeight: 1.55,
+    color: colorVars['--color-text-primary'],
+    whiteSpace: 'pre-wrap',
+    margin: 0,
+  },
+  videoStage: {
+    backgroundColor: '#000000',
+  },
+  videoEl: {
+    width: '100%',
+    maxHeight: '540px',
+    display: 'block',
+    marginInline: 'auto',
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    paddingTop: '8px',
+  },
+});
 
 export default function WatchPage() {
   const { manifest } = useAuth();
@@ -26,24 +100,27 @@ export default function WatchPage() {
   }, [videos, query]);
 
   return (
-    <div className="max-w-[680px] mx-auto">
+    <div {...stylex.props(styles.shell)}>
       <PageHeader
-        icon={<Tv className="w-6 h-6" />}
-        iconBgClass="bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400"
+        icon={<Tv size={22} />}
+        tone="cyan"
         title="Video"
         subtitle={`${formatCount(videos?.length || 0)} videos in your archive`}
         actions={
-          <div className="relative w-full sm:w-60">
-            <Search className="w-4 h-4 fb-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div {...stylex.props(styles.searchWrap)}>
+            <span {...stylex.props(styles.searchIcon)}>
+              <Search size={15} />
+            </span>
             <input
-              type="text"
+              type="search"
               value={query}
               onChange={e => {
                 setQuery(e.target.value);
                 setVisible(PAGE_SIZE);
               }}
               placeholder="Search videos..."
-              className="fb-input pl-9 pr-3"
+              aria-label="Search videos"
+              {...stylex.props(styles.searchInput)}
             />
           </div>
         }
@@ -53,51 +130,53 @@ export default function WatchPage() {
         <PostSkeleton count={3} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={<Tv className="w-6 h-6" />}
+          icon={<Tv size={24} />}
           title="No videos found"
           description={query ? `No videos matching "${query}".` : 'No videos archived.'}
         />
       ) : (
-        <div className="space-y-4">
+        <div {...stylex.props(styles.stack)}>
           {filtered.slice(0, visible).map(v => (
-            <article key={v.id} className="fb-card overflow-hidden">
-              <div className="p-4 flex items-center gap-3">
-                <Avatar
-                  src={manifest?.profile.avatar}
-                  name={manifest?.profile.name || 'Enamul Khan'}
-                  size="md"
-                />
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-fb-text dark:text-fb-dm-text">
-                    {manifest?.profile.name}
-                  </p>
-                  <p className="text-xs fb-muted">{formatFullDate(v.timestamp)}</p>
+            <Card key={v.id} padding={0} elevation="low" style={{ overflow: 'hidden' }}>
+              <article>
+                <div {...stylex.props(styles.videoHeader)}>
+                  <Avatar
+                    src={manifest?.profile.avatar}
+                    name={manifest?.profile.name || 'Enamul Khan'}
+                    size="md"
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <Text size="sm" weight="semibold" color="primary" display="block">
+                      {manifest?.profile.name}
+                    </Text>
+                    <Text size="xsm" color="secondary" display="block">
+                      {formatFullDate(v.timestamp)}
+                    </Text>
+                  </div>
                 </div>
-              </div>
-              {(v.description || v.title) && (
-                <p className="px-4 pb-3 text-[15px] leading-[1.6] text-fb-text dark:text-fb-dm-text whitespace-pre-wrap">
-                  {v.description || v.title}
-                </p>
-              )}
-              <div className="bg-black">
-                <video
-                  src={v.uri}
-                  controls
-                  preload="metadata"
-                  className="w-full max-h-[540px] mx-auto"
-                />
-              </div>
-            </article>
+                {(v.description || v.title) && (
+                  <p {...stylex.props(styles.descText)}>{v.description || v.title}</p>
+                )}
+                <div {...stylex.props(styles.videoStage)}>
+                  <video
+                    src={v.uri}
+                    controls
+                    preload="metadata"
+                    {...stylex.props(styles.videoEl)}
+                  />
+                </div>
+              </article>
+            </Card>
           ))}
 
           {visible < filtered.length && (
-            <div className="text-center pt-2">
-              <button
+            <div {...stylex.props(styles.centerWrap)}>
+              <Button
+                variant="primary"
+                size="lg"
+                label={`Load More Videos (${filtered.length - visible} remaining)`}
                 onClick={() => setVisible(c => c + PAGE_SIZE)}
-                className="fb-btn-primary px-6 py-2.5"
-              >
-                Load More Videos ({filtered.length - visible} remaining)
-              </button>
+              />
             </div>
           )}
         </div>

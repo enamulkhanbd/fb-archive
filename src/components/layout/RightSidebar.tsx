@@ -1,10 +1,115 @@
 import { Link } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import { Clock, MessageCircle } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
 import { useArchiveData } from '../../hooks/useArchiveData';
-import { ArchivePost, ThreadSummary } from '../../types/archive';
+import type { ArchivePost, ThreadSummary } from '../../types/archive';
 import { formatCount } from '../../utils/format';
 import Avatar from '../Avatar';
+
+const styles = stylex.create({
+  aside: {
+    display: {
+      default: 'none',
+      '@media (min-width: 1280px)': 'flex',
+    },
+    flexDirection: 'column',
+    gap: '16px',
+    width: '290px',
+    flexShrink: 0,
+    position: 'sticky',
+    top: '68px',
+    height: 'calc(100vh - 76px)',
+    overflowY: 'auto',
+    paddingLeft: '4px',
+  },
+  cardHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: '10px',
+  },
+  titleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    color: colorVars['--color-text-secondary'],
+  },
+  accentLink: {
+    fontSize: '12px',
+    fontWeight: 600,
+    color: colorVars['--color-text-accent'],
+    textDecoration: {
+      default: 'none',
+      ':hover': 'underline',
+    },
+  },
+  memoryBox: {
+    display: 'block',
+    padding: '10px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: {
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    textDecoration: 'none',
+  },
+  statsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, 1fr)',
+    gap: '8px',
+    textAlign: 'center',
+  },
+  statTile: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '8px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: {
+      default: colorVars['--color-background-muted'],
+      ':hover': colorVars['--color-neutral'],
+    },
+    textDecoration: 'none',
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
+  },
+  contactsHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingInline: '8px',
+    marginBottom: '6px',
+  },
+  contactsList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  contactRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    paddingBlock: '7px',
+    paddingInline: '8px',
+    borderRadius: radiusVars['--radius-element'],
+    textDecoration: 'none',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+  },
+  colMin: {
+    minWidth: 0,
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1px',
+  },
+});
 
 export default function RightSidebar() {
   const { manifest } = useAuth();
@@ -17,47 +122,48 @@ export default function RightSidebar() {
   const counts = manifest?.counts;
 
   return (
-    <aside className="hidden xl:block w-[290px] shrink-0 sticky top-16 h-[calc(100vh-4.5rem)] overflow-y-auto pl-1 space-y-4">
+    <aside {...stylex.props(styles.aside)}>
       {/* On This Day Memories */}
-      <div className="fb-card p-3.5">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="font-semibold text-sm text-fb-text-light dark:text-fb-dm-text-light flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-fb-blue" />
-            <span>On This Day</span>
-          </h3>
-          <Link to="/memories" className="text-xs font-semibold text-fb-blue hover:underline">
+      <Card padding={3} elevation="low">
+        <div {...stylex.props(styles.cardHeader)}>
+          <div {...stylex.props(styles.titleRow)}>
+            <Clock size={16} color="var(--color-accent)" />
+            <Text size="sm" weight="semibold" color="secondary">
+              On This Day
+            </Text>
+          </div>
+          <Link to="/memories" {...stylex.props(styles.accentLink)}>
             See all
           </Link>
         </div>
+
         {todayMemories.length > 0 ? (
-          <Link
-            to="/memories"
-            className="block p-2.5 rounded-lg bg-fb-light/70 dark:bg-fb-blue/10 hover:bg-fb-light dark:hover:bg-fb-blue/20 transition-colors"
-          >
-            <p className="text-sm font-semibold text-fb-text dark:text-fb-dm-text">
+          <Link to="/memories" {...stylex.props(styles.memoryBox)}>
+            <Text size="sm" weight="semibold" color="primary" display="block">
               {todayMemories.length} {todayMemories.length === 1 ? 'memory' : 'memories'} from this day
-            </p>
-            <p className="text-xs text-fb-text-light dark:text-fb-dm-text-light mt-1 line-clamp-2">
+            </Text>
+            <Text size="xsm" color="secondary" maxLines={2} display="block">
               {todayMemories[0].text || todayMemories[0].title || 'View photo memory'}
-            </p>
+            </Text>
           </Link>
         ) : (
-          <Link
-            to="/memories"
-            className="block text-xs text-fb-text-light dark:text-fb-dm-text-light hover:text-fb-blue"
-          >
-            No posts on today&apos;s date — click to browse any date of the year.
+          <Link to="/memories" style={{ textDecoration: 'none' }}>
+            <Text size="xsm" color="secondary" display="block">
+              No posts on today&apos;s date — click to browse any date of the year.
+            </Text>
           </Link>
         )}
-      </div>
+      </Card>
 
       {/* Archive Summary */}
       {counts && (
-        <div className="fb-card p-3.5">
-          <h3 className="font-semibold text-sm text-fb-text-light dark:text-fb-dm-text-light mb-2.5">
-            Your Archive
-          </h3>
-          <div className="grid grid-cols-2 gap-2 text-center">
+        <Card padding={3} elevation="low">
+          <div {...stylex.props(styles.cardHeader)}>
+            <Text size="sm" weight="semibold" color="secondary">
+              Your Archive
+            </Text>
+          </div>
+          <div {...stylex.props(styles.statsGrid)}>
             {[
               { label: 'Posts', val: counts.posts, to: '/' },
               { label: 'Photos', val: counts.photos, to: '/photos' },
@@ -66,45 +172,47 @@ export default function RightSidebar() {
               { label: 'Messages', val: counts.messages, to: '/messenger' },
               { label: 'Reactions', val: counts.reactions, to: '/activity' },
             ].map(s => (
-              <Link
-                key={s.label}
-                to={s.to}
-                className="p-2 rounded-lg bg-fb-gray dark:bg-fb-dm-hover hover:bg-fb-gray-hover dark:hover:bg-fb-dm-border transition-colors"
-              >
-                <div className="text-sm font-bold text-fb-blue">{formatCount(s.val)}</div>
-                <div className="text-[11px] text-fb-text-light dark:text-fb-dm-text-light">{s.label}</div>
+              <Link key={s.label} to={s.to} {...stylex.props(styles.statTile)}>
+                <Text size="sm" weight="bold" color="accent">
+                  {formatCount(s.val)}
+                </Text>
+                <Text size="2xs" color="secondary">
+                  {s.label}
+                </Text>
               </Link>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Contacts (Recent Messenger Threads) */}
+      {/* Contacts */}
       <div>
-        <div className="flex items-center justify-between px-2 mb-2">
-          <h3 className="font-semibold text-sm text-fb-text-light dark:text-fb-dm-text-light flex items-center gap-1.5">
-            <MessageCircle className="w-4 h-4" />
-            <span>Contacts</span>
-          </h3>
-          <Link to="/messenger" className="text-xs font-semibold text-fb-blue hover:underline">
+        <div {...stylex.props(styles.contactsHeader)}>
+          <div {...stylex.props(styles.titleRow)}>
+            <MessageCircle size={15} />
+            <Text size="sm" weight="semibold" color="secondary">
+              Contacts
+            </Text>
+          </div>
+          <Link to="/messenger" {...stylex.props(styles.accentLink)}>
             Messenger
           </Link>
         </div>
-        <div className="space-y-0.5">
+        <div {...stylex.props(styles.contactsList)}>
           {(msgIndex?.threads || []).slice(0, 12).map(thread => (
             <Link
               key={thread.id}
               to={`/messenger/${encodeURIComponent(thread.id)}`}
-              className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-fb-gray-hover dark:hover:bg-fb-dm-hover transition-colors"
+              {...stylex.props(styles.contactRow)}
             >
               <Avatar name={thread.title} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-fb-text dark:text-fb-dm-text truncate">
+              <div {...stylex.props(styles.colMin)}>
+                <Text size="sm" weight="medium" color="primary" maxLines={1}>
                   {thread.title}
-                </p>
-                <p className="text-[11px] text-fb-text-light dark:text-fb-dm-text-light truncate">
+                </Text>
+                <Text size="2xs" color="secondary" maxLines={1}>
                   {formatCount(thread.messageCount)} messages
-                </p>
+                </Text>
               </div>
             </Link>
           ))}

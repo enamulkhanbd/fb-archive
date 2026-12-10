@@ -1,4 +1,8 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
+import { Spinner } from '@astryxdesign/core/Spinner';
+import { Banner } from '@astryxdesign/core/Banner';
+import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
 import './index.css';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -22,17 +26,63 @@ import SavedPage from './pages/SavedPage';
 import ActivityLogPage from './pages/ActivityLogPage';
 import SearchPage from './pages/SearchPage';
 
+const styles = stylex.create({
+  loadingScreen: {
+    minHeight: '100vh',
+    backgroundColor: colorVars['--color-background-body'],
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '12px',
+  },
+  appRoot: {
+    minHeight: '100vh',
+    backgroundColor: colorVars['--color-background-body'],
+    color: colorVars['--color-text-primary'],
+  },
+  errorWrap: {
+    maxWidth: '768px',
+    marginInline: 'auto',
+    marginTop: '16px',
+    paddingInline: '16px',
+  },
+  fullBleedMain: {
+    width: '100%',
+    paddingBottom: {
+      default: '68px',
+      '@media (min-width: 768px)': '24px',
+    },
+  },
+  shellContainer: {
+    maxWidth: '1440px',
+    marginInline: 'auto',
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 768px)': '16px',
+    },
+    paddingTop: '16px',
+    paddingBottom: {
+      default: '68px',
+      '@media (min-width: 768px)': '24px',
+    },
+    display: 'flex',
+    gap: '20px',
+  },
+  mainCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
+
 function AppShell() {
   const { authenticated, checking, manifestError } = useAuth();
   const location = useLocation();
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-fb-gray dark:bg-fb-dm-bg flex flex-col items-center justify-center gap-3">
-        <div className="w-12 h-12 rounded-full border-4 border-fb-blue/30 border-t-fb-blue animate-spin" />
-        <p className="text-sm text-fb-text-light dark:text-fb-dm-text-light">
-          Loading Facebook Archive...
-        </p>
+      <div {...stylex.props(styles.loadingScreen)}>
+        <Spinner size="xl" label="Loading Facebook Archive..." />
       </div>
     );
   }
@@ -49,29 +99,27 @@ function AppShell() {
     location.pathname === '/groups' || location.pathname.startsWith('/messenger');
 
   return (
-    <div className="min-h-screen bg-fb-gray dark:bg-fb-dm-bg text-fb-text dark:text-fb-dm-text">
+    <div {...stylex.props(styles.appRoot)}>
       <TopNav />
 
       {manifestError && (
-        <div className="max-w-3xl mx-auto mt-4 px-4">
-          <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg p-4 text-sm text-red-700 dark:text-red-300">
-            {manifestError}
-          </div>
+        <div {...stylex.props(styles.errorWrap)}>
+          <Banner status="error" title={manifestError} />
         </div>
       )}
 
       {isFullBleedTop ? (
-        <main className="w-full pb-16 md:pb-6">
+        <main {...stylex.props(styles.fullBleedMain)}>
           <Routes>
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/groups/:slug" element={<GroupDetailPage />} />
           </Routes>
         </main>
       ) : (
-        <div className="max-w-[1440px] mx-auto px-3 md:px-4 pt-4 pb-16 md:pb-6 flex gap-5">
+        <div {...stylex.props(styles.shellContainer)}>
           {!isSplitApp && <LeftSidebar />}
 
-          <main className="flex-1 min-w-0">
+          <main {...stylex.props(styles.mainCol)}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/groups" element={<GroupsPage />} />

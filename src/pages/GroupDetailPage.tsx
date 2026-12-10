@@ -1,12 +1,164 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, ShieldCheck, Users, MessageSquare, FileText } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
-import { GroupDetail } from '../types/archive';
+import type { GroupDetail } from '../types/archive';
 import { formatFullDate, formatShortDate, getAvatarGradient } from '../utils/format';
 import PostCard from '../components/PostCard';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
+
+const styles = stylex.create({
+  stateWrap: {
+    maxWidth: '896px',
+    marginInline: 'auto',
+    paddingInline: '16px',
+    paddingTop: '24px',
+  },
+  topBand: {
+    backgroundColor: colorVars['--color-background-surface'],
+    boxShadow: shadowVars['--shadow-low'],
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  inner: {
+    maxWidth: '1024px',
+    marginInline: 'auto',
+  },
+  cover: {
+    height: {
+      default: '176px',
+      '@media (min-width: 640px)': '224px',
+    },
+    borderBottomLeftRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': '12px',
+    },
+    borderBottomRightRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': '12px',
+    },
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'flex-end',
+    padding: '20px',
+  },
+  backChip: {
+    position: 'absolute',
+    top: '16px',
+    left: '16px',
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: {
+      default: 'rgba(0, 0, 0, 0.48)',
+      ':hover': 'rgba(0, 0, 0, 0.68)',
+    },
+    color: '#FFFFFF',
+    fontSize: '12px',
+    fontWeight: 600,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    textDecoration: 'none',
+    backdropFilter: 'blur(6px)',
+  },
+  headerInfo: {
+    paddingInline: {
+      default: '16px',
+      '@media (min-width: 640px)': '32px',
+    },
+    paddingTop: '16px',
+  },
+  metaLine: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: '8px',
+    marginTop: '6px',
+    paddingBottom: '16px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+    fontSize: '14px',
+    color: colorVars['--color-text-secondary'],
+  },
+  tabRow: {
+    display: 'flex',
+    gap: '4px',
+    paddingTop: '4px',
+  },
+  tabBtn: {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    fontSize: '14px',
+    fontWeight: 600,
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-secondary'],
+  },
+  tabBtnActive: {
+    color: colorVars['--color-accent'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'transparent',
+    },
+  },
+  tabBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: '8px',
+    right: '8px',
+    height: '3px',
+    borderTopLeftRadius: '3px',
+    borderTopRightRadius: '3px',
+    backgroundColor: colorVars['--color-accent'],
+  },
+  feedWrap: {
+    maxWidth: '680px',
+    marginInline: 'auto',
+    paddingInline: '12px',
+    paddingTop: '16px',
+  },
+  commentStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  commentBubble: {
+    marginTop: '8px',
+    paddingBlock: '10px',
+    paddingInline: '14px',
+    borderRadius: '16px',
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    lineHeight: 1.5,
+    whiteSpace: 'pre-wrap',
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '16px',
+  },
+});
 
 export default function GroupDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,7 +172,7 @@ export default function GroupDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 pt-6">
+      <div {...stylex.props(styles.stateWrap)}>
         <PostSkeleton count={3} />
       </div>
     );
@@ -28,14 +180,14 @@ export default function GroupDetailPage() {
 
   if (error || !group) {
     return (
-      <div className="max-w-4xl mx-auto px-4 pt-6">
+      <div {...stylex.props(styles.stateWrap)}>
         <EmptyState
-          icon={<Users className="w-6 h-6" />}
+          icon={<Users size={24} />}
           title="No archived activity in this group"
           description="You joined this group, but there are no exported posts or comments from you in it."
           action={
-            <Link to="/groups" className="fb-btn-primary inline-block">
-              Back to Groups
+            <Link to="/groups" style={{ textDecoration: 'none' }}>
+              <Button variant="primary" label="Back to Groups" />
             </Link>
           }
         />
@@ -45,37 +197,31 @@ export default function GroupDetailPage() {
 
   return (
     <div>
-      {/* Full-Bleed White Top Band (Authentic Facebook Group Header) */}
-      <div className="bg-white dark:bg-fb-dm-card shadow-fb-card border-b fb-divider">
-        <div className="max-w-5xl mx-auto">
+      <div {...stylex.props(styles.topBand)}>
+        <div {...stylex.props(styles.inner)}>
           <div
-            className={`h-44 sm:h-56 md:rounded-b-xl bg-gradient-to-br ${getAvatarGradient(
-              group.name
-            )} relative flex items-end p-5`}
+            {...stylex.props(styles.cover)}
+            style={{ backgroundImage: getAvatarGradient(group.name) }}
           >
-            <Link
-              to="/groups"
-              className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/65 text-white text-xs font-semibold flex items-center gap-1.5 backdrop-blur-sm transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
+            <Link to="/groups" {...stylex.props(styles.backChip)}>
+              <ArrowLeft size={15} />
               <span>All Groups</span>
             </Link>
           </div>
 
-          <div className="px-4 sm:px-8 pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-bold text-fb-text dark:text-fb-dm-text">
+          <div {...stylex.props(styles.headerInfo)}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+              <Heading level={1} weight="bold">
                 {group.name}
-              </h1>
+              </Heading>
               {group.isAdmin && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-fb-light dark:bg-fb-blue/20 text-fb-blue">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Admin
-                </span>
+                <Badge variant="blue" icon={<ShieldCheck size={13} />} label="Admin" />
               )}
             </div>
-            <p className="text-sm fb-muted mt-1 flex flex-wrap items-center gap-2 pb-4 border-b fb-divider">
-              <span className="inline-flex items-center gap-1">
-                <Users className="w-4 h-4" /> Facebook Group
+
+            <div {...stylex.props(styles.metaLine)}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Users size={15} /> Facebook Group
               </span>
               {group.joinedAt > 0 && (
                 <>
@@ -87,10 +233,9 @@ export default function GroupDetailPage() {
               <span>{group.posts.length} posts</span>
               <span>·</span>
               <span>{group.comments.length} comments</span>
-            </p>
+            </div>
 
-            {/* Unified Underline Tabs */}
-            <div className="flex gap-1 pt-1">
+            <div {...stylex.props(styles.tabRow)} role="tablist">
               {([
                 { id: 'posts', label: 'Discussion', count: group.posts.length, icon: FileText },
                 { id: 'comments', label: 'Your Comments', count: group.comments.length, icon: MessageSquare },
@@ -100,27 +245,16 @@ export default function GroupDetailPage() {
                 return (
                   <button
                     key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setTab(t.id)}
-                    className={`relative px-4 py-3 text-sm font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
-                      isActive
-                        ? 'text-fb-blue'
-                        : 'fb-muted hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                    }`}
+                    {...stylex.props(styles.tabBtn, isActive && styles.tabBtnActive)}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon size={16} />
                     <span>{t.label}</span>
-                    <span
-                      className={`text-xs px-1.5 py-0.5 rounded-full ${
-                        isActive
-                          ? 'bg-fb-light dark:bg-fb-blue/20 text-fb-blue'
-                          : 'bg-fb-gray dark:bg-fb-dm-hover fb-muted'
-                      }`}
-                    >
-                      {t.count}
-                    </span>
-                    {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-[3px] bg-fb-blue rounded-t-full" />
-                    )}
+                    <Badge variant={isActive ? 'blue' : 'neutral'} label={String(t.count)} />
+                    {isActive && <span {...stylex.props(styles.tabBar)} />}
                   </button>
                 );
               })}
@@ -129,13 +263,12 @@ export default function GroupDetailPage() {
         </div>
       </div>
 
-      {/* Main Group Content */}
-      <div className="max-w-[680px] mx-auto px-3 sm:px-4 pt-4">
+      <div {...stylex.props(styles.feedWrap)}>
         {tab === 'posts' && (
           <>
             {group.posts.length === 0 ? (
               <EmptyState
-                icon={<FileText className="w-6 h-6" />}
+                icon={<FileText size={24} />}
                 title="No posts in this group"
                 description='Switch to the "Your Comments" tab to view your comments here.'
               />
@@ -149,13 +282,13 @@ export default function GroupDetailPage() {
                   />
                 ))}
                 {visiblePosts < group.posts.length && (
-                  <div className="text-center mt-4">
-                    <button
+                  <div {...stylex.props(styles.centerWrap)}>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      label={`Load More (${group.posts.length - visiblePosts} remaining)`}
                       onClick={() => setVisiblePosts(v => v + 25)}
-                      className="fb-btn-primary px-6"
-                    >
-                      Load More ({group.posts.length - visiblePosts} remaining)
-                    </button>
+                    />
                   </div>
                 )}
               </>
@@ -164,38 +297,36 @@ export default function GroupDetailPage() {
         )}
 
         {tab === 'comments' && (
-          <div className="space-y-3">
+          <div {...stylex.props(styles.commentStack)}>
             {group.comments.length === 0 ? (
               <EmptyState
-                icon={<MessageSquare className="w-6 h-6" />}
+                icon={<MessageSquare size={24} />}
                 title="No comments recorded"
                 description="No comments from you were exported for this group."
               />
             ) : (
               <>
                 {group.comments.slice(0, visibleComments).map(c => (
-                  <div key={c.id} className="fb-card p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs fb-muted mb-1.5">
-                      <span className="font-semibold text-fb-text dark:text-fb-dm-text">
+                  <Card key={c.id} padding={4} elevation="low">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <Text size="xsm" weight="semibold" color="primary">
                         {c.title || c.author}
-                      </span>
-                      <span className="shrink-0">{formatFullDate(c.timestamp)}</span>
+                      </Text>
+                      <Text size="xsm" color="secondary">
+                        {formatFullDate(c.timestamp)}
+                      </Text>
                     </div>
-                    {c.text && (
-                      <p className="text-sm text-fb-text dark:text-fb-dm-text bg-fb-gray dark:bg-fb-dm-hover rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap">
-                        {c.text}
-                      </p>
-                    )}
-                  </div>
+                    {c.text && <p {...stylex.props(styles.commentBubble)}>{c.text}</p>}
+                  </Card>
                 ))}
                 {visibleComments < group.comments.length && (
-                  <div className="text-center mt-4">
-                    <button
+                  <div {...stylex.props(styles.centerWrap)}>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      label={`Load More Comments (${group.comments.length - visibleComments} remaining)`}
                       onClick={() => setVisibleComments(v => v + 40)}
-                      className="fb-btn-primary px-6"
-                    >
-                      Load More Comments ({group.comments.length - visibleComments} remaining)
-                    </button>
+                    />
                   </div>
                 )}
               </>

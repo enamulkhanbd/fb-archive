@@ -1,39 +1,123 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { Card } from '@astryxdesign/core/Card';
+import { Skeleton as AstryxSkeleton } from '@astryxdesign/core/Skeleton';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
+
+const styles = stylex.create({
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  postBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  col: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    flex: 1,
+    minWidth: 0,
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(1, minmax(0, 1fr))',
+      '@media (min-width: 640px)': 'repeat(2, minmax(0, 1fr))',
+      '@media (min-width: 1024px)': 'repeat(3, minmax(0, 1fr))',
+    },
+    gap: '12px',
+  },
+  grid2: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(1, minmax(0, 1fr))',
+      '@media (min-width: 640px)': 'repeat(2, minmax(0, 1fr))',
+    },
+    gap: '12px',
+  },
+  emptyInner: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+    paddingBlock: '48px',
+    paddingInline: '24px',
+    gap: '8px',
+  },
+  emptyIconWrap: {
+    width: '48px',
+    height: '48px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-icon-secondary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '4px',
+  },
+  emptyDesc: {
+    maxWidth: '448px',
+  },
+  emptyAction: {
+    marginTop: '8px',
+  },
+});
 
 export function PostSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className="space-y-4">
+    <div {...stylex.props(styles.stack)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="fb-card p-4 space-y-3 animate-pulse">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-fb-gray-hover dark:bg-fb-dm-hover" />
-            <div className="space-y-2 flex-1">
-              <div className="h-3.5 w-36 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
-              <div className="h-2.5 w-24 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
+        <Card key={i} padding={4} elevation="low">
+          <div {...stylex.props(styles.postBody)}>
+            <div {...stylex.props(styles.row)}>
+              <AstryxSkeleton width={40} height={40} radius="rounded" index={i} />
+              <div {...stylex.props(styles.col)}>
+                <AstryxSkeleton width={144} height={14} radius={1} index={i} />
+                <AstryxSkeleton width={96} height={10} radius={1} index={i} />
+              </div>
+            </div>
+            <div {...stylex.props(styles.col)}>
+              <AstryxSkeleton width="100%" height={14} radius={1} index={i} />
+              <AstryxSkeleton width="84%" height={14} radius={1} index={i} />
+              <AstryxSkeleton width="66%" height={14} radius={1} index={i} />
             </div>
           </div>
-          <div className="space-y-2">
-            <div className="h-3.5 w-full rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
-            <div className="h-3.5 w-5/6 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
-            <div className="h-3.5 w-2/3 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
-          </div>
-        </div>
+        </Card>
       ))}
     </div>
   );
 }
 
-export function GridSkeleton({ count = 9, cols = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' }: { count?: number; cols?: string }) {
+export function GridSkeleton({
+  count = 9,
+  columns = 3,
+}: {
+  count?: number;
+  columns?: 2 | 3;
+}) {
   return (
-    <div className={`grid ${cols} gap-3`}>
+    <div {...stylex.props(columns === 2 ? styles.grid2 : styles.grid)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="fb-card p-3.5 flex items-center gap-3 animate-pulse">
-          <div className="w-12 h-12 rounded-full bg-fb-gray-hover dark:bg-fb-dm-hover shrink-0" />
-          <div className="space-y-2 flex-1">
-            <div className="h-3.5 w-3/4 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
-            <div className="h-2.5 w-1/2 rounded bg-fb-gray-hover dark:bg-fb-dm-hover" />
+        <Card key={i} padding={3} elevation="low">
+          <div {...stylex.props(styles.row)}>
+            <AstryxSkeleton width={48} height={48} radius="rounded" index={i} />
+            <div {...stylex.props(styles.col)}>
+              <AstryxSkeleton width="75%" height={14} radius={1} index={i} />
+              <AstryxSkeleton width="50%" height={10} radius={1} index={i} />
+            </div>
           </div>
-        </div>
+        </Card>
       ))}
     </div>
   );
@@ -51,15 +135,21 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="fb-card py-12 px-6 text-center flex flex-col items-center justify-center gap-2">
-      {icon && (
-        <div className="w-12 h-12 rounded-full bg-fb-gray dark:bg-fb-dm-hover fb-muted flex items-center justify-center mb-1">
-          {icon}
-        </div>
-      )}
-      <p className="text-base font-semibold text-fb-text dark:text-fb-dm-text">{title}</p>
-      {description && <p className="text-sm fb-muted max-w-md">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
-    </div>
+    <Card padding={0} elevation="low">
+      <div {...stylex.props(styles.emptyInner)}>
+        {icon && <div {...stylex.props(styles.emptyIconWrap)}>{icon}</div>}
+        <Text size="lg" weight="semibold" color="primary">
+          {title}
+        </Text>
+        {description && (
+          <div {...stylex.props(styles.emptyDesc)}>
+            <Text size="sm" color="secondary">
+              {description}
+            </Text>
+          </div>
+        )}
+        {action && <div {...stylex.props(styles.emptyAction)}>{action}</div>}
+      </div>
+    </Card>
   );
 }

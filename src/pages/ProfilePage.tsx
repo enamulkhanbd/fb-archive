@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import * as stylex from '@stylexjs/stylex';
 import {
   Briefcase,
   GraduationCap,
@@ -12,9 +13,14 @@ import {
   Globe,
   Clock,
 } from 'lucide-react';
+import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
-import {
+import type {
   ArchiveProfile,
   ArchivePost,
   ArchivePhoto,
@@ -24,10 +30,351 @@ import {
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
-import MediaLightbox, { LightboxItem } from '../components/MediaLightbox';
+import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton } from '../components/ui/Skeleton';
 
 type ProfileTab = 'posts' | 'about' | 'friends' | 'photos' | 'videos';
+
+const styles = stylex.create({
+  loadingWrap: {
+    maxWidth: '1024px',
+    marginInline: 'auto',
+    paddingInline: '16px',
+    paddingTop: '24px',
+  },
+  topBand: {
+    backgroundColor: colorVars['--color-background-surface'],
+    boxShadow: shadowVars['--shadow-low'],
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  innerContainer: {
+    maxWidth: '1024px',
+    marginInline: 'auto',
+  },
+  coverWrap: {
+    position: 'relative',
+    height: {
+      default: '220px',
+      '@media (min-width: 640px)': '290px',
+      '@media (min-width: 768px)': '340px',
+    },
+    borderBottomLeftRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': '12px',
+    },
+    borderBottomRightRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': '12px',
+    },
+    overflow: 'hidden',
+    backgroundImage: 'linear-gradient(135deg, #0866FF 0%, #3730A3 100%)',
+  },
+  coverImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    cursor: 'pointer',
+    display: 'block',
+  },
+  identitySection: {
+    paddingInline: {
+      default: '16px',
+      '@media (min-width: 640px)': '32px',
+    },
+  },
+  identityRow: {
+    display: 'flex',
+    flexDirection: {
+      default: 'column',
+      '@media (min-width: 640px)': 'row',
+    },
+    alignItems: {
+      default: 'flex-start',
+      '@media (min-width: 640px)': 'flex-end',
+    },
+    gap: '16px',
+    marginTop: {
+      default: '-64px',
+      '@media (min-width: 640px)': '-48px',
+    },
+    position: 'relative',
+    zIndex: 10,
+    paddingBottom: '16px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  avatarFrame: {
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: '4px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-background-surface'],
+    backgroundColor: colorVars['--color-background-surface'],
+    width: 'fit-content',
+    cursor: 'pointer',
+    display: 'flex',
+  },
+  nameBlock: {
+    flex: 1,
+    minWidth: 0,
+    paddingBottom: {
+      default: '0px',
+      '@media (min-width: 640px)': '8px',
+    },
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  tabRow: {
+    display: 'flex',
+    gap: '4px',
+    paddingTop: '4px',
+    overflowX: 'auto',
+  },
+  tabBtn: {
+    position: 'relative',
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    fontSize: '14px',
+    fontWeight: 600,
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    flexShrink: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-secondary'],
+  },
+  tabBtnActive: {
+    color: colorVars['--color-accent'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': 'transparent',
+    },
+  },
+  tabBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: '8px',
+    right: '8px',
+    height: '3px',
+    borderTopLeftRadius: '3px',
+    borderTopRightRadius: '3px',
+    backgroundColor: colorVars['--color-accent'],
+  },
+  contentWrap: {
+    maxWidth: '1024px',
+    marginInline: 'auto',
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 640px)': '16px',
+    },
+    paddingTop: '16px',
+  },
+  postsGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 1024px)': '5fr 7fr',
+    },
+    gap: '16px',
+    alignItems: 'start',
+  },
+  leftStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  introList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+    fontSize: '14px',
+    color: colorVars['--color-text-primary'],
+  },
+  introItem: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '10px',
+  },
+  bioCenter: {
+    textAlign: 'center',
+    paddingBottom: '10px',
+    marginBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  sectionHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: '12px',
+  },
+  accentBtn: {
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: colorVars['--color-text-accent'],
+    fontSize: '14px',
+    fontWeight: 500,
+    cursor: 'pointer',
+    textDecoration: {
+      default: 'none',
+      ':hover': 'underline',
+    },
+  },
+  photoPreviewGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '6px',
+    borderRadius: radiusVars['--radius-element'],
+    overflow: 'hidden',
+  },
+  squareImg: {
+    width: '100%',
+    aspectRatio: '1 / 1',
+    objectFit: 'cover',
+    cursor: 'pointer',
+    display: 'block',
+  },
+  friendsPreviewGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '10px',
+  },
+  friendTile: {
+    textAlign: 'center',
+  },
+  friendAvatarBox: {
+    aspectRatio: '1 / 1',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-muted'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '4px',
+  },
+  yearBarCard: {
+    marginBottom: '16px',
+  },
+  yearStrip: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    overflowX: 'auto',
+  },
+  pill: {
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    fontSize: '12px',
+    fontWeight: 600,
+    flexShrink: 0,
+    cursor: 'pointer',
+    backgroundColor: {
+      default: colorVars['--color-background-muted'],
+      ':hover': colorVars['--color-neutral'],
+    },
+    color: colorVars['--color-text-primary'],
+  },
+  pillActive: {
+    backgroundColor: {
+      default: colorVars['--color-accent'],
+      ':hover': colorVars['--color-accent'],
+    },
+    color: colorVars['--color-on-accent'],
+  },
+  aboutGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 768px)': '1fr 1fr',
+    },
+    gap: '16px',
+  },
+  aboutItem: {
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  chipWrap: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  chipWrapScroll: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+    maxHeight: '256px',
+    overflowY: 'auto',
+  },
+  chip: {
+    paddingBlock: '6px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  friendsFullGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 640px)': 'repeat(2, 1fr)',
+      '@media (min-width: 768px)': 'repeat(3, 1fr)',
+    },
+    gap: '12px',
+  },
+  friendCardRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: colorVars['--color-border'],
+  },
+  photosFullGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, 1fr)',
+      '@media (min-width: 640px)': 'repeat(4, 1fr)',
+      '@media (min-width: 768px)': 'repeat(5, 1fr)',
+    },
+    gap: '8px',
+  },
+  videosGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (min-width: 768px)': 'repeat(2, 1fr)',
+    },
+    gap: '16px',
+  },
+  videoEl: {
+    width: '100%',
+    maxHeight: '288px',
+    backgroundColor: '#000000',
+    display: 'block',
+  },
+  centerWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '16px',
+  },
+});
 
 export default function ProfilePage() {
   const { manifest } = useAuth();
@@ -61,7 +408,7 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="max-w-5xl mx-auto px-4 pt-6">
+      <div {...stylex.props(styles.loadingWrap)}>
         <PostSkeleton count={2} />
       </div>
     );
@@ -69,11 +416,10 @@ export default function ProfilePage() {
 
   return (
     <div>
-      {/* Full-Bleed White Top Band (Authentic Present-Day Facebook Profile Header) */}
-      <div className="bg-white dark:bg-fb-dm-card shadow-fb-card border-b fb-divider">
-        <div className="max-w-5xl mx-auto">
-          {/* Cover Photo */}
-          <div className="relative h-56 sm:h-72 md:h-80 md:rounded-b-xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-700">
+      {/* Full-Bleed Facebook Profile Header */}
+      <div {...stylex.props(styles.topBand)}>
+        <div {...stylex.props(styles.innerContainer)}>
+          <div {...stylex.props(styles.coverWrap)}>
             {profile.coverPhoto && (
               <img
                 src={profile.coverPhoto}
@@ -84,16 +430,15 @@ export default function ProfilePage() {
                     index: 0,
                   })
                 }
-                className="w-full h-full object-cover cursor-pointer"
+                {...stylex.props(styles.coverImg)}
               />
             )}
           </div>
 
-          {/* Avatar + Identity + Tabs */}
-          <div className="px-4 sm:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-16 sm:-mt-12 relative z-10 pb-4 border-b fb-divider">
+          <div {...stylex.props(styles.identitySection)}>
+            <div {...stylex.props(styles.identityRow)}>
               <div
-                className="rounded-full border-4 border-white dark:border-fb-dm-card bg-white dark:bg-fb-dm-card w-fit cursor-pointer"
+                {...stylex.props(styles.avatarFrame)}
                 onClick={() =>
                   profile.avatar &&
                   setLightbox({
@@ -105,27 +450,28 @@ export default function ProfilePage() {
                 <Avatar src={profile.avatar} name={profile.name} size="xl" />
               </div>
 
-              <div className="flex-1 min-w-0 sm:pb-2">
-                <h1 className="text-2xl sm:text-3xl font-bold text-fb-text dark:text-fb-dm-text">
+              <div {...stylex.props(styles.nameBlock)}>
+                <Heading level={1} weight="bold">
                   {profile.name}
                   {profile.otherNames.length > 0 && (
-                    <span className="text-lg font-normal fb-muted ml-2">
-                      ({profile.otherNames[0]})
-                    </span>
+                    <Text size="lg" color="secondary" weight="normal">
+                      {' '}({profile.otherNames[0]})
+                    </Text>
                   )}
-                </h1>
-                <p className="text-sm font-semibold fb-muted mt-0.5">
+                </Heading>
+                <Text size="sm" weight="semibold" color="secondary">
                   {formatCount(manifest?.counts.friends || 0)} friends ·{' '}
                   {formatCount(manifest?.counts.posts || 0)} posts
-                </p>
+                </Text>
                 {profile.bio && (
-                  <p className="text-sm text-fb-text dark:text-fb-dm-text mt-1">{profile.bio}</p>
+                  <Text size="sm" color="primary">
+                    {profile.bio}
+                  </Text>
                 )}
               </div>
             </div>
 
-            {/* Unified Underline Profile Tabs */}
-            <div className="flex gap-1 pt-1 overflow-x-auto">
+            <div {...stylex.props(styles.tabRow)} role="tablist">
               {([
                 { id: 'posts', label: 'Posts' },
                 { id: 'about', label: 'About' },
@@ -135,17 +481,14 @@ export default function ProfilePage() {
               ] as const).map(t => (
                 <button
                   key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`relative px-4 py-3 text-sm font-semibold rounded-lg transition-colors shrink-0 ${
-                    tab === t.id
-                      ? 'text-fb-blue'
-                      : 'fb-muted hover:bg-fb-gray dark:hover:bg-fb-dm-hover'
-                  }`}
+                  {...stylex.props(styles.tabBtn, tab === t.id && styles.tabBtnActive)}
                 >
                   {t.label}
-                  {tab === t.id && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[3px] bg-fb-blue rounded-t-full" />
-                  )}
+                  {tab === t.id && <span {...stylex.props(styles.tabBar)} />}
                 </button>
               ))}
             </div>
@@ -153,24 +496,26 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Main Profile Content */}
-      <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4">
-        {/* TAB: POSTS */}
+      {/* Main Content */}
+      <div {...stylex.props(styles.contentWrap)}>
         {tab === 'posts' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Left Column: Intro + Photos + Friends */}
-            <div className="lg:col-span-5 space-y-4">
-              <div className="fb-card p-4 space-y-3">
-                <h2 className="text-lg font-bold text-fb-text dark:text-fb-dm-text">Intro</h2>
+          <div {...stylex.props(styles.postsGrid)}>
+            <div {...stylex.props(styles.leftStack)}>
+              <Card padding={4} elevation="low">
+                <Heading level={2} weight="bold" style={{ marginBottom: '12px' }}>
+                  Intro
+                </Heading>
                 {profile.bio && (
-                  <p className="text-sm text-center text-fb-text dark:text-fb-dm-text pb-2 border-b fb-divider">
-                    {profile.bio}
-                  </p>
+                  <div {...stylex.props(styles.bioCenter)}>
+                    <Text size="sm" color="primary">
+                      {profile.bio}
+                    </Text>
+                  </div>
                 )}
-                <div className="space-y-2.5 text-sm">
+                <div {...stylex.props(styles.introList)}>
                   {profile.work.slice(0, 2).map((w, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
-                      <Briefcase className="w-5 h-5 fb-muted shrink-0 mt-0.5" />
+                    <div key={i} {...stylex.props(styles.introItem)}>
+                      <Briefcase size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>
                         {w.title ? `${w.title} at ` : 'Works at '}
                         <strong>{w.employer}</strong>
@@ -178,32 +523,32 @@ export default function ProfilePage() {
                     </div>
                   ))}
                   {profile.education.slice(0, 2).map((e, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
-                      <GraduationCap className="w-5 h-5 fb-muted shrink-0 mt-0.5" />
+                    <div key={i} {...stylex.props(styles.introItem)}>
+                      <GraduationCap size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>
                         Studied at <strong>{e.name}</strong>
                       </span>
                     </div>
                   ))}
                   {profile.currentCity && (
-                    <div className="flex items-center gap-2.5">
-                      <HomeIcon className="w-5 h-5 fb-muted shrink-0" />
+                    <div {...stylex.props(styles.introItem)}>
+                      <HomeIcon size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>
                         Lives in <strong>{profile.currentCity}</strong>
                       </span>
                     </div>
                   )}
                   {profile.hometown && (
-                    <div className="flex items-center gap-2.5">
-                      <MapPin className="w-5 h-5 fb-muted shrink-0" />
+                    <div {...stylex.props(styles.introItem)}>
+                      <MapPin size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>
                         From <strong>{profile.hometown}</strong>
                       </span>
                     </div>
                   )}
                   {profile.relationship && (
-                    <div className="flex items-center gap-2.5">
-                      <Heart className="w-5 h-5 fb-muted shrink-0" />
+                    <div {...stylex.props(styles.introItem)}>
+                      <Heart size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>
                         {profile.relationship.status}
                         {profile.relationship.partner ? ` to ${profile.relationship.partner}` : ''}
@@ -211,26 +556,24 @@ export default function ProfilePage() {
                     </div>
                   )}
                   {joinedDate && (
-                    <div className="flex items-center gap-2.5">
-                      <Clock className="w-5 h-5 fb-muted shrink-0" />
+                    <div {...stylex.props(styles.introItem)}>
+                      <Clock size={18} color="var(--color-icon-secondary)" style={{ flexShrink: 0 }} />
                       <span>Joined {joinedDate}</span>
                     </div>
                   )}
                 </div>
-              </div>
+              </Card>
 
-              {/* Photos 3x3 Preview */}
-              <div className="fb-card p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-bold text-fb-text dark:text-fb-dm-text">Photos</h2>
-                  <button
-                    onClick={() => setTab('photos')}
-                    className="text-sm font-medium text-fb-blue hover:underline"
-                  >
+              <Card padding={4} elevation="low">
+                <div {...stylex.props(styles.sectionHeader)}>
+                  <Heading level={2} weight="bold">
+                    Photos
+                  </Heading>
+                  <button type="button" onClick={() => setTab('photos')} {...stylex.props(styles.accentBtn)}>
                     See all photos
                   </button>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 rounded-lg overflow-hidden">
+                <div {...stylex.props(styles.photoPreviewGrid)}>
                   {(photosPage1 || []).slice(0, 9).map((ph, idx) => (
                     <img
                       key={ph.uri}
@@ -248,61 +591,62 @@ export default function ProfilePage() {
                           index: idx,
                         })
                       }
-                      className="w-full aspect-square object-cover cursor-pointer hover:brightness-90 transition"
+                      {...stylex.props(styles.squareImg)}
                     />
                   ))}
                 </div>
-              </div>
+              </Card>
 
-              {/* Friends Preview */}
-              <div className="fb-card p-4">
-                <div className="flex items-center justify-between mb-3">
+              <Card padding={4} elevation="low">
+                <div {...stylex.props(styles.sectionHeader)}>
                   <div>
-                    <h2 className="text-lg font-bold text-fb-text dark:text-fb-dm-text">Friends</h2>
-                    <p className="text-xs fb-muted">
+                    <Heading level={2} weight="bold">
+                      Friends
+                    </Heading>
+                    <Text size="xsm" color="secondary">
                       {formatCount(friendsData?.friends.length || 0)} friends
-                    </p>
+                    </Text>
                   </div>
-                  <Link to="/friends" className="text-sm font-medium text-fb-blue hover:underline">
+                  <Link to="/friends" {...stylex.props(styles.accentBtn)}>
                     See all friends
                   </Link>
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div {...stylex.props(styles.friendsPreviewGrid)}>
                   {(friendsData?.friends || []).slice(0, 9).map((fr, idx) => (
-                    <div key={idx} className="text-center">
-                      <div className="aspect-square rounded-lg overflow-hidden mb-1 flex items-center justify-center bg-fb-gray dark:bg-fb-dm-hover">
+                    <div key={idx} {...stylex.props(styles.friendTile)}>
+                      <div {...stylex.props(styles.friendAvatarBox)}>
                         <Avatar name={fr.name} size="lg" />
                       </div>
-                      <p className="text-xs font-semibold text-fb-text dark:text-fb-dm-text truncate">
+                      <Text size="xsm" weight="semibold" color="primary" maxLines={1} display="block">
                         {fr.name}
-                      </p>
+                      </Text>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
             </div>
 
-            {/* Right Column: Year Selector + Posts */}
-            <div className="lg:col-span-7">
-              <div className="fb-card p-3 mb-4 flex items-center gap-1.5 overflow-x-auto">
-                <span className="text-xs font-semibold fb-muted shrink-0 mr-1">Year:</span>
-                {(manifest?.years || []).map(y => (
-                  <button
-                    key={y.year}
-                    onClick={() => {
-                      setSelectedYear(y.year);
-                      setVisiblePosts(15);
-                    }}
-                    className={
-                      activeYear === y.year
-                        ? 'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 bg-fb-blue text-white'
-                        : 'fb-pill'
-                    }
-                  >
-                    {y.year}
-                  </button>
-                ))}
-              </div>
+            <div>
+              <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
+                <div {...stylex.props(styles.yearStrip)}>
+                  <Text size="xsm" weight="semibold" color="secondary" style={{ flexShrink: 0, marginRight: '4px' }}>
+                    Year:
+                  </Text>
+                  {(manifest?.years || []).map(y => (
+                    <button
+                      key={y.year}
+                      type="button"
+                      onClick={() => {
+                        setSelectedYear(y.year);
+                        setVisiblePosts(15);
+                      }}
+                      {...stylex.props(styles.pill, activeYear === y.year && styles.pillActive)}
+                    >
+                      {y.year}
+                    </button>
+                  ))}
+                </div>
+              </Card>
 
               {postsLoading ? (
                 <PostSkeleton count={3} />
@@ -317,13 +661,13 @@ export default function ProfilePage() {
                   ))}
 
                   {yearPosts && visiblePosts < yearPosts.length && (
-                    <div className="text-center mt-4">
-                      <button
+                    <div {...stylex.props(styles.centerWrap)}>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        label={`Load More (${yearPosts.length - visiblePosts} remaining)`}
                         onClick={() => setVisiblePosts(v => v + 15)}
-                        className="fb-btn-primary px-6"
-                      >
-                        Load More ({yearPosts.length - visiblePosts} remaining)
-                      </button>
+                      />
                     </div>
                   )}
                 </>
@@ -332,130 +676,147 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* TAB: ABOUT */}
         {tab === 'about' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="fb-card p-5 space-y-3">
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  <Briefcase className="w-5 h-5 text-fb-blue" /> Work & Education
-                </h2>
-                {profile.work.map((w, i) => (
-                  <div key={`w-${i}`} className="text-sm border-b fb-divider pb-2 last:border-0">
-                    <p className="font-semibold">
-                      {w.title || 'Worked'} {w.employer ? `at ${w.employer}` : ''}
-                    </p>
-                    {w.location && <p className="text-xs fb-muted">{w.location}</p>}
-                    {w.description && <p className="text-xs mt-1">{w.description}</p>}
+          <div {...stylex.props(styles.leftStack)}>
+            <div {...stylex.props(styles.aboutGrid)}>
+              <Card padding={5} elevation="low">
+                <div {...stylex.props(styles.leftStack)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Briefcase size={18} color="var(--color-accent)" />
+                    <Heading level={2} weight="bold">
+                      Work &amp; Education
+                    </Heading>
                   </div>
-                ))}
-                {profile.education.map((e, i) => (
-                  <div key={`e-${i}`} className="text-sm border-b fb-divider pb-2 last:border-0">
-                    <p className="font-semibold">{e.name}</p>
-                    <p className="text-xs fb-muted">
-                      {[e.schoolType, ...e.concentrations].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="fb-card p-5 space-y-3">
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-fb-blue" /> Basic Info & Places
-                </h2>
-                <div className="space-y-2 text-sm">
-                  {profile.currentCity && <p><strong>Current City:</strong> {profile.currentCity}</p>}
-                  {profile.hometown && <p><strong>Hometown:</strong> {profile.hometown}</p>}
-                  {profile.birthday && (
-                    <p className="flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 fb-muted" />
-                      <span>
-                        <strong>Birthday:</strong> {profile.birthday.month}/{profile.birthday.day}/{profile.birthday.year}
-                      </span>
-                    </p>
-                  )}
-                  {profile.gender && <p><strong>Gender:</strong> {profile.gender}</p>}
-                  {profile.languages.length > 0 && (
-                    <p><strong>Languages:</strong> {profile.languages.join(', ')}</p>
-                  )}
-                  {profile.websites.length > 0 && (
-                    <p><strong>Websites:</strong> {profile.websites.join(', ')}</p>
-                  )}
-                  {profile.favoriteQuotes && (
-                    <div className="pt-2 border-t fb-divider">
-                      <p className="font-semibold mb-1">Favorite Quotes</p>
-                      <p className="italic fb-muted whitespace-pre-wrap">{profile.favoriteQuotes}</p>
+                  {profile.work.map((w, i) => (
+                    <div key={`w-${i}`} {...stylex.props(styles.aboutItem)}>
+                      <Text size="sm" weight="semibold" color="primary">
+                        {w.title || 'Worked'} {w.employer ? `at ${w.employer}` : ''}
+                      </Text>
+                      {w.location && <Text size="xsm" color="secondary">{w.location}</Text>}
+                      {w.description && <Text size="xsm" color="primary">{w.description}</Text>}
                     </div>
-                  )}
+                  ))}
+                  {profile.education.map((e, i) => (
+                    <div key={`e-${i}`} {...stylex.props(styles.aboutItem)}>
+                      <Text size="sm" weight="semibold" color="primary">{e.name}</Text>
+                      <Text size="xsm" color="secondary">
+                        {[e.schoolType, ...e.concentrations].filter(Boolean).join(' · ')}
+                      </Text>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              </Card>
+
+              <Card padding={5} elevation="low">
+                <div {...stylex.props(styles.leftStack)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Globe size={18} color="var(--color-accent)" />
+                    <Heading level={2} weight="bold">
+                      Basic Info &amp; Places
+                    </Heading>
+                  </div>
+                  <div {...stylex.props(styles.introList)}>
+                    {profile.currentCity && <p style={{ margin: 0 }}><strong>Current City:</strong> {profile.currentCity}</p>}
+                    {profile.hometown && <p style={{ margin: 0 }}><strong>Hometown:</strong> {profile.hometown}</p>}
+                    {profile.birthday && (
+                      <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Calendar size={15} color="var(--color-icon-secondary)" />
+                        <span>
+                          <strong>Birthday:</strong> {profile.birthday.month}/{profile.birthday.day}/{profile.birthday.year}
+                        </span>
+                      </p>
+                    )}
+                    {profile.gender && <p style={{ margin: 0 }}><strong>Gender:</strong> {profile.gender}</p>}
+                    {profile.languages.length > 0 && (
+                      <p style={{ margin: 0 }}><strong>Languages:</strong> {profile.languages.join(', ')}</p>
+                    )}
+                    {profile.websites.length > 0 && (
+                      <p style={{ margin: 0 }}><strong>Websites:</strong> {profile.websites.join(', ')}</p>
+                    )}
+                    {profile.favoriteQuotes && (
+                      <div style={{ paddingTop: '8px', borderTop: '1px solid var(--color-border)' }}>
+                        <Text size="sm" weight="semibold" display="block">Favorite Quotes</Text>
+                        <Text size="sm" color="secondary" display="block">{profile.favoriteQuotes}</Text>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Card>
             </div>
 
             {profile.books.length > 0 && (
-              <div className="fb-card p-5">
-                <h2 className="text-lg font-bold flex items-center gap-2 mb-3">
-                  <BookOpen className="w-5 h-5 text-fb-blue" /> Books ({profile.books.length})
-                </h2>
-                <div className="flex flex-wrap gap-2">
+              <Card padding={5} elevation="low">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <BookOpen size={18} color="var(--color-accent)" />
+                  <Heading level={2} weight="bold">
+                    Books ({profile.books.length})
+                  </Heading>
+                </div>
+                <div {...stylex.props(styles.chipWrap)}>
                   {profile.books.map((b, i) => (
-                    <span key={i} className="fb-pill">
-                      {b.name}
-                    </span>
+                    <span key={i} {...stylex.props(styles.chip)}>{b.name}</span>
                   ))}
                 </div>
-              </div>
+              </Card>
             )}
 
             {profile.moviesAndTv.length > 0 && (
-              <div className="fb-card p-5">
-                <h2 className="text-lg font-bold flex items-center gap-2 mb-3">
-                  <Film className="w-5 h-5 text-fb-blue" /> Movies & TV ({profile.moviesAndTv.length})
-                </h2>
-                <div className="flex flex-wrap gap-2 max-h-64 overflow-y-auto">
+              <Card padding={5} elevation="low">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <Film size={18} color="var(--color-accent)" />
+                  <Heading level={2} weight="bold">
+                    Movies &amp; TV ({profile.moviesAndTv.length})
+                  </Heading>
+                </div>
+                <div {...stylex.props(styles.chipWrapScroll)}>
                   {profile.moviesAndTv.map((m, i) => (
-                    <span key={i} className="fb-pill">
-                      {m.name}
-                    </span>
+                    <span key={i} {...stylex.props(styles.chip)}>{m.name}</span>
                   ))}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         )}
 
-        {/* TAB: FRIENDS */}
         {tab === 'friends' && (
-          <div className="fb-card p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">Friends ({formatCount(friendsData?.friends.length || 0)})</h2>
-              <Link to="/friends" className="text-sm font-semibold text-fb-blue hover:underline">
+          <Card padding={4} elevation="low">
+            <div {...stylex.props(styles.sectionHeader)}>
+              <Heading level={2} weight="bold">
+                Friends ({formatCount(friendsData?.friends.length || 0)})
+              </Heading>
+              <Link to="/friends" {...stylex.props(styles.accentBtn)}>
                 Open Full Friends Page →
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div {...stylex.props(styles.friendsFullGrid)}>
               {(friendsData?.friends || []).slice(0, 60).map((fr, idx) => (
-                <div key={idx} className="flex items-center gap-3 p-3 rounded-lg border fb-divider">
+                <div key={idx} {...stylex.props(styles.friendCardRow)}>
                   <Avatar name={fr.name} size="md" />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate">{fr.name}</p>
-                    <p className="text-xs fb-muted">Since {formatShortDate(fr.timestamp)}</p>
+                  <div style={{ minWidth: 0 }}>
+                    <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">
+                      {fr.name}
+                    </Text>
+                    <Text size="xsm" color="secondary" display="block">
+                      Since {formatShortDate(fr.timestamp)}
+                    </Text>
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         )}
 
-        {/* TAB: PHOTOS */}
         {tab === 'photos' && (
-          <div className="fb-card p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">Recent Photos</h2>
-              <Link to="/photos" className="text-sm font-semibold text-fb-blue hover:underline">
-                Open All Photos & Albums →
+          <Card padding={4} elevation="low">
+            <div {...stylex.props(styles.sectionHeader)}>
+              <Heading level={2} weight="bold">
+                Recent Photos
+              </Heading>
+              <Link to="/photos" {...stylex.props(styles.accentBtn)}>
+                Open All Photos &amp; Albums →
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+            <div {...stylex.props(styles.photosFullGrid)}>
               {(photosPage1 || []).slice(0, 40).map((ph, idx) => (
                 <img
                   key={ph.uri}
@@ -473,24 +834,28 @@ export default function ProfilePage() {
                       index: idx,
                     })
                   }
-                  className="w-full aspect-square object-cover rounded-lg cursor-pointer hover:brightness-90 transition"
+                  style={{ borderRadius: '8px' }}
+                  {...stylex.props(styles.squareImg)}
                 />
               ))}
             </div>
-          </div>
+          </Card>
         )}
 
-        {/* TAB: VIDEOS */}
         {tab === 'videos' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div {...stylex.props(styles.videosGrid)}>
             {(videos || []).slice(0, 20).map(v => (
-              <div key={v.id} className="fb-card overflow-hidden">
-                <video src={v.uri} controls preload="metadata" className="w-full max-h-72 bg-black" />
-                <div className="p-3">
-                  <p className="text-sm font-semibold line-clamp-2">{v.description || v.title || 'Video'}</p>
-                  <p className="text-xs fb-muted mt-1">{formatShortDate(v.timestamp)}</p>
+              <Card key={v.id} padding={0} elevation="low" style={{ overflow: 'hidden' }}>
+                <video src={v.uri} controls preload="metadata" {...stylex.props(styles.videoEl)} />
+                <div style={{ padding: '12px' }}>
+                  <Text size="sm" weight="semibold" color="primary" maxLines={2} display="block">
+                    {v.description || v.title || 'Video'}
+                  </Text>
+                  <Text size="xsm" color="secondary" display="block">
+                    {formatShortDate(v.timestamp)}
+                  </Text>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
