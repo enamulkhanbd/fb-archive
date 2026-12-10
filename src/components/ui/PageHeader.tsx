@@ -204,7 +204,7 @@ export default function PageHeader<T extends string = string>({
       </div>
 
       {tabs && tabs.length > 0 && onTabChange && (
-        <div {...stylex.props(styles.tabStrip)} role="tablist">
+        <div data-hide-scrollbar="" {...stylex.props(styles.tabStrip)} role="tablist">
           {tabs.map(t => {
             const isActive = t.id === activeTab;
             return (

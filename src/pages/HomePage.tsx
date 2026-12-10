@@ -141,12 +141,13 @@ const styles = stylex.create({
     borderTopColor: colorVars['--color-border'],
   },
   pill: {
-    paddingBlock: '6px',
-    paddingInline: '12px',
+    paddingBlock: '7px',
+    paddingInline: '14px',
     borderRadius: radiusVars['--radius-full'],
     borderWidth: 0,
-    fontSize: '12px',
+    fontSize: '13px',
     fontWeight: 600,
+    lineHeight: 1.25,
     flexShrink: 0,
     cursor: 'pointer',
     backgroundColor: {
@@ -242,7 +243,7 @@ export default function HomePage() {
               See all {formatCount(stories?.length || 0)}
             </Link>
           </div>
-          <div {...stylex.props(styles.storiesStrip)}>
+          <div data-hide-scrollbar="" {...stylex.props(styles.storiesStrip)}>
             {recentStories.map((st, idx) => (
               <button
                 key={st.id}
@@ -319,7 +320,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div {...stylex.props(styles.pillRow)}>
+          <div data-hide-scrollbar="" {...stylex.props(styles.pillRow)}>
             {years.map(y => (
               <button
                 key={y.year}
@@ -339,7 +340,7 @@ export default function HomePage() {
           </div>
 
           {currentYearMeta && currentYearMeta.months.length > 1 && (
-            <div {...stylex.props(styles.monthRow)}>
+            <div data-hide-scrollbar="" {...stylex.props(styles.monthRow)}>
               <button
                 type="button"
                 onClick={() => setSelectedMonth(0)}

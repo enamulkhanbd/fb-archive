@@ -429,7 +429,7 @@ export default function MessengerPage() {
                 />
               </div>
 
-              <div {...stylex.props(styles.folderStrip)}>
+              <div data-hide-scrollbar="" {...stylex.props(styles.folderStrip)}>
                 {(['all', 'inbox', 'e2ee', 'requests', 'filtered', 'legacy'] as const).map(f => (
                   <button
                     key={f}

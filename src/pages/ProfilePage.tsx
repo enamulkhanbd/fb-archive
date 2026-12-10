@@ -471,7 +471,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div {...stylex.props(styles.tabRow)} role="tablist">
+            <div data-hide-scrollbar="" {...stylex.props(styles.tabRow)} role="tablist">
               {([
                 { id: 'posts', label: 'Posts' },
                 { id: 'about', label: 'About' },
@@ -628,7 +628,7 @@ export default function ProfilePage() {
 
             <div>
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
-                <div {...stylex.props(styles.yearStrip)}>
+                <div data-hide-scrollbar="" {...stylex.props(styles.yearStrip)}>
                   <Text size="xsm" weight="semibold" color="secondary" style={{ flexShrink: 0, marginRight: '4px' }}>
                     Year:
                   </Text>

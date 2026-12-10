@@ -15,10 +15,12 @@ body {
   overflow-x: hidden;
 }
 
-/* Hide scrollbar on horizontal mobile strips */
+/* Hide scrollbar on horizontal pill/tab/story strips */
+[data-hide-scrollbar]::-webkit-scrollbar,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+[data-hide-scrollbar],
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

@@ -240,7 +240,7 @@ export default function SearchPage() {
         </form>
 
         {q && (
-          <div {...stylex.props(styles.tabStrip)} role="tablist">
+          <div data-hide-scrollbar="" {...stylex.props(styles.tabStrip)} role="tablist">
             {([
               { id: 'all', label: 'All', count: formatCount(totalResults) },
               { id: 'posts', label: 'Posts', count: results.posts.length },

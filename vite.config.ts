@@ -112,9 +112,7 @@ function localArchiveApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [
-    stylex.vite({
-      useCSSLayers: true,
-    }),
+    stylex.vite(),
     react(),
     localArchiveApiPlugin(),
   ],
