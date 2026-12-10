@@ -16,6 +16,7 @@ import {
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
+import { useTodayMemories } from '../../hooks/useTodayMemories';
 import { formatCount } from '../../utils/format';
 import Avatar from '../Avatar';
 
@@ -90,13 +91,20 @@ const styles = stylex.create({
 
 export default function LeftSidebar() {
   const { manifest } = useAuth();
+  const { result: todayMemories } = useTodayMemories();
   const userName = manifest?.profile.name || 'Enamul Khan';
   const userAvatar = manifest?.profile.avatar || '';
   const counts = manifest?.counts;
 
   const items = [
     { to: '/friends', label: 'Friends', icon: UserCheck, color: '#0EA5E9', badge: counts?.friends },
-    { to: '/memories', label: 'Memories', icon: Clock, color: '#1877F2' },
+    {
+      to: '/memories',
+      label: 'Memories',
+      icon: Clock,
+      color: '#1877F2',
+      badge: todayMemories.counts.total > 0 ? todayMemories.counts.total : undefined,
+    },
     { to: '/saved', label: 'Saved', icon: Bookmark, color: '#A855F7', badge: counts?.savedItems },
     { to: '/groups', label: 'Groups', icon: Users, color: '#0866FF', badge: counts?.groups },
     { to: '/watch', label: 'Video', icon: Tv, color: '#06B6D4', badge: counts?.videos },

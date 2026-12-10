@@ -7,6 +7,7 @@ import {
   ArrowUpDown,
   Image as ImageIcon,
   FileText,
+  Clock,
   X,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
@@ -16,6 +17,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
+import { useTodayMemories } from '../hooks/useTodayMemories';
 import type { ArchivePost, ArchiveStory } from '../types/archive';
 import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
@@ -198,6 +200,48 @@ const styles = stylex.create({
     },
     color: colorVars['--color-text-accent'],
   },
+  memoryCard: {
+    marginBottom: '16px',
+  },
+  memoryRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  memoryLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    minWidth: 0,
+    flex: 1,
+    textDecoration: 'none',
+  },
+  memoryThumb: {
+    width: '52px',
+    height: '52px',
+    borderRadius: radiusVars['--radius-element'],
+    objectFit: 'cover',
+    flexShrink: 0,
+  },
+  memoryIconBox: {
+    width: '44px',
+    height: '44px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-accent-muted'],
+    color: colorVars['--color-accent'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  memoryMeta: {
+    minWidth: 0,
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
   sentinel: {
     display: 'flex',
     alignItems: 'center',
@@ -224,11 +268,13 @@ export default function HomePage() {
   const [fetchingYear, setFetchingYear] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
+  const [memoryBannerDismissed, setMemoryBannerDismissed] = useState(false);
 
   const fetchingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const { data: stories } = useArchiveData<ArchiveStory[]>('media/stories.json');
+  const { result: todayMemories, month: todayMonth, day: todayDay } = useTodayMemories();
 
   // Ordered list of years to stream based on active filter & sort
   const targetYears = useMemo(() => {
@@ -351,6 +397,19 @@ export default function HomePage() {
   const recentStories = (stories || []).slice(0, 12);
   const initialLoading = loadedYearOrder.length === 0 && (fetchingYear || years.length === 0);
 
+  const topMemoryGroup = todayMemories.groups[0];
+  const topMemoryPhoto =
+    topMemoryGroup?.posts.find(p => p.media?.[0]?.type === 'photo')?.media[0]?.uri ||
+    topMemoryGroup?.stories.find(s => s.type === 'photo')?.uri ||
+    null;
+  const topMemoryPreview = topMemoryGroup
+    ? topMemoryGroup.posts[0]?.text ||
+      topMemoryGroup.posts[0]?.title ||
+      (topMemoryGroup.friends[0]
+        ? `Became friends with ${topMemoryGroup.friends[0].name}`
+        : topMemoryGroup.events[0]?.name || `${topMemoryGroup.year} highlights`)
+    : '';
+
   return (
     <div {...stylex.props(styles.feedCol)}>
       {/* Stories Strip */}
@@ -413,6 +472,50 @@ export default function HomePage() {
             ))}
           </div>
         </div>
+      )}
+
+      {/* On This Day Memory Card */}
+      {!memoryBannerDismissed && todayMemories.counts.total > 0 && (
+        <Card padding={3} elevation="low" xstyle={styles.memoryCard}>
+          <div {...stylex.props(styles.memoryRow)}>
+            <Link to="/memories" {...stylex.props(styles.memoryLeft)}>
+              {topMemoryPhoto ? (
+                <img src={topMemoryPhoto} alt="Memory" {...stylex.props(styles.memoryThumb)} />
+              ) : (
+                <div {...stylex.props(styles.memoryIconBox)}>
+                  <Clock size={20} />
+                </div>
+              )}
+              <div {...stylex.props(styles.memoryMeta)}>
+                <Text size="xsm" weight="bold" color="accent">
+                  On This Day · {formatMonthName(todayMonth)} {todayDay}
+                </Text>
+                <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                  {todayMemories.counts.total}{' '}
+                  {todayMemories.counts.total === 1 ? 'memory' : 'memories'} to look back on
+                </Text>
+                {topMemoryPreview && (
+                  <Text size="xsm" color="secondary" maxLines={1}>
+                    {topMemoryPreview}
+                  </Text>
+                )}
+              </div>
+            </Link>
+            <div {...stylex.props(styles.filterActions)}>
+              <Link to="/memories" {...stylex.props(styles.accentLink)}>
+                See all
+              </Link>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<X size={14} />}
+                label="Dismiss memory banner"
+                isIconOnly
+                onClick={() => setMemoryBannerDismissed(true)}
+              />
+            </div>
+          </div>
+        </Card>
       )}
 
       {/* Optional Facebook-style Posts Header & Collapsible Filters */}

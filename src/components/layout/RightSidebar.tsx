@@ -5,7 +5,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
 import { useArchiveData } from '../../hooks/useArchiveData';
-import type { ArchivePost, ThreadSummary } from '../../types/archive';
+import { useTodayMemories } from '../../hooks/useTodayMemories';
+import type { ThreadSummary } from '../../types/archive';
 import { formatCount } from '../../utils/format';
 import Avatar from '../Avatar';
 
@@ -130,13 +131,35 @@ const styles = stylex.create({
 
 export default function RightSidebar() {
   const { manifest } = useAuth();
-  const { data: onThisDay } = useArchiveData<Record<string, ArchivePost[]>>('posts/on-this-day.json');
+  const { result: todayMemories } = useTodayMemories();
   const { data: msgIndex } = useArchiveData<{ threads: ThreadSummary[] }>('messages/index.json');
 
-  const now = new Date();
-  const todayKey = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const todayMemories = onThisDay?.[todayKey] || [];
   const counts = manifest?.counts;
+  const firstGroup = todayMemories.groups[0];
+  const previewText = (() => {
+    if (!firstGroup) return '';
+    if (firstGroup.isJoinAnniversary) {
+      return `Facebook join anniversary (${firstGroup.year})`;
+    }
+    if (firstGroup.posts[0]) {
+      return firstGroup.posts[0].text || firstGroup.posts[0].title || 'View photo memory';
+    }
+    if (firstGroup.friends[0]) {
+      return firstGroup.friends.length === 1
+        ? `Became friends with ${firstGroup.friends[0].name}`
+        : `Became friends with ${firstGroup.friends[0].name} and ${firstGroup.friends.length - 1} more`;
+    }
+    if (firstGroup.stories[0]) {
+      return `${todayMemories.counts.stories} ${todayMemories.counts.stories === 1 ? 'story' : 'stories'} from ${firstGroup.year}`;
+    }
+    if (firstGroup.videos[0]) {
+      return firstGroup.videos[0].title || `Video from ${firstGroup.year}`;
+    }
+    if (firstGroup.events[0]) {
+      return firstGroup.events[0].name;
+    }
+    return 'Explore your memories';
+  })();
 
   return (
     <aside {...stylex.props(styles.aside)}>
@@ -154,13 +177,14 @@ export default function RightSidebar() {
             <Clock size={18} />
           </div>
           <div {...stylex.props(styles.colMin)}>
-            {todayMemories.length > 0 ? (
+            {todayMemories.counts.total > 0 ? (
               <>
                 <Text size="sm" weight="semibold" color="primary" display="block">
-                  {todayMemories.length} {todayMemories.length === 1 ? 'memory' : 'memories'} today
+                  {todayMemories.counts.total}{' '}
+                  {todayMemories.counts.total === 1 ? 'memory' : 'memories'} today
                 </Text>
                 <Text size="xsm" color="secondary" maxLines={2} display="block">
-                  {todayMemories[0].text || todayMemories[0].title || 'View photo memory'}
+                  {previewText}
                 </Text>
               </>
             ) : (
