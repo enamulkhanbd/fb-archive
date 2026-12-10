@@ -17,5 +17,11 @@
   ],
   "vars": {
     "R2_PREFIX": "facebook"
-  }
+  },
+  "routes": [
+    {
+      "pattern": "fb.enamulkhan.com",
+      "custom_domain": true
+    }
+  ]
 }

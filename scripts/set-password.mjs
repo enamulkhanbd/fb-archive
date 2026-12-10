@@ -75,7 +75,7 @@ async function main() {
   await putSecret('SESSION_SECRET', sessionSecret);
 
   console.log('\n✅ Done! Your new password is active immediately (old sessions have been signed out).');
-  console.log('   Open: https://fb-archive.enamulkhanbd.workers.dev\n');
+  console.log('   Open: https://fb.enamulkhan.com\n');
 }
 
 main().catch(err => {
