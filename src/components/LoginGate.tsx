@@ -1,94 +1,156 @@
 import { useState, type FormEvent } from 'react';
 import * as stylex from '@stylexjs/stylex';
-import { Lock, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Banner } from '@astryxdesign/core/Banner';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { colorVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Stack, HStack } from '@astryxdesign/core/Stack';
+import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+
+const LANGUAGES = [
+  'English (US)',
+  'বাংলা',
+  'हिन्दी',
+  'Español',
+  'Français (France)',
+  'العربية',
+  'Deutsch',
+  'Português (Brasil)',
+];
+
+const ARCHIVE_SECTIONS = [
+  'Posts',
+  'Memories',
+  'Friends',
+  'Photos',
+  'Videos',
+  'Stories',
+  'Groups',
+  'Messenger',
+  'Pages',
+  'Events',
+  'Saved',
+  'Activity Log',
+];
 
 const styles = stylex.create({
   page: {
     minHeight: '100vh',
     backgroundColor: colorVars['--color-background-body'],
+  },
+  mainSection: {
+    flex: 1,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '16px',
+    paddingBlock: {
+      default: '36px',
+      '@media (min-width: 900px)': '72px',
+    },
+    paddingInline: '20px',
   },
-  container: {
-    maxWidth: '940px',
+  heroGrid: {
+    maxWidth: '980px',
     width: '100%',
     display: 'grid',
     gridTemplateColumns: {
       default: '1fr',
-      '@media (min-width: 768px)': '1fr 1fr',
+      '@media (min-width: 900px)': '1fr 396px',
     },
-    gap: '40px',
+    columnGap: '48px',
+    rowGap: '32px',
     alignItems: 'center',
   },
   brandCol: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
+    maxWidth: '500px',
+    marginInline: {
+      default: 'auto',
+      '@media (min-width: 900px)': 0,
+    },
+    paddingBottom: {
+      default: 0,
+      '@media (min-width: 900px)': '48px',
+    },
     textAlign: {
       default: 'center',
-      '@media (min-width: 768px)': 'left',
+      '@media (min-width: 900px)': 'left',
     },
   },
   wordmark: {
-    fontSize: '56px',
+    fontSize: {
+      default: '48px',
+      '@media (min-width: 900px)': '58px',
+    },
     fontWeight: 800,
-    letterSpacing: '-0.04em',
-    lineHeight: 1.05,
+    letterSpacing: '-0.045em',
+    lineHeight: 1.02,
     color: colorVars['--color-accent'],
-    fontFamily: 'inherit',
+    margin: 0,
+    userSelect: 'none',
   },
   tagline: {
-    fontSize: '22px',
-    lineHeight: 1.3,
+    fontSize: {
+      default: '20px',
+      '@media (min-width: 900px)': '26px',
+    },
+    fontWeight: 400,
+    lineHeight: 1.28,
     color: colorVars['--color-text-primary'],
+    margin: 0,
   },
-  cardOuter: {
-    maxWidth: '420px',
+  cardCol: {
+    maxWidth: '396px',
     width: '100%',
     marginInline: 'auto',
   },
-  cardBody: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px',
+  loginCard: {
+    borderRadius: radiusVars['--radius-element'],
   },
-  cardHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    color: colorVars['--color-accent'],
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '14px',
-  },
-  passwordRow: {
+  passwordFieldWrap: {
     position: 'relative',
+    width: '100%',
+  },
+  passwordControl: {
+    paddingRight: '42px',
+  },
+  eyeToggleWrap: {
+    position: 'absolute',
+    right: '6px',
+    top: '50%',
+    transform: 'translateY(-50%)',
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
   },
-  inputFlex: {
-    flex: 1,
-    minWidth: 0,
+  cardFootnote: {
+    textAlign: 'center',
+    paddingInline: '8px',
+  },
+  footerSurface: {
+    backgroundColor: colorVars['--color-background-surface'],
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+  },
+  footerInner: {
+    maxWidth: '980px',
+    width: '100%',
+    marginInline: 'auto',
+    paddingBlock: '20px',
+    paddingInline: '20px',
   },
 });
 
 export default function LoginGate() {
   const { login } = useAuth();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showResetHint, setShowResetHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -99,60 +161,57 @@ export default function LoginGate() {
     setError(null);
     const res = await login(password);
     if (!res.ok) {
-      setError(res.error || 'Incorrect password');
+      setError(res.error || 'The password you entered is incorrect.');
     }
     setSubmitting(false);
   };
 
   return (
-    <div {...stylex.props(styles.page)}>
-      <div {...stylex.props(styles.container)}>
-        {/* Brand Column */}
-        <div {...stylex.props(styles.brandCol)}>
-          <div {...stylex.props(styles.wordmark)}>facebook</div>
-          <p {...stylex.props(styles.tagline)}>
-            Your personal, private Facebook archive — preserved forever.
-          </p>
-          <Text size="sm" color="secondary">
-            Protected by password authentication and private Cloudflare R2 storage.
-          </Text>
-        </div>
+    <Stack xstyle={styles.page}>
+      {/* Main Facebook Split Layout */}
+      <Stack as="main" xstyle={styles.mainSection}>
+        <Stack xstyle={styles.heroGrid}>
+          {/* Left Brand Column */}
+          <Stack gap={3} xstyle={styles.brandCol}>
+            <Text as="h1" xstyle={styles.wordmark}>
+              facebook
+            </Text>
+            <Text as="p" xstyle={styles.tagline}>
+              Revisit your memories, photos, posts, and moments from the people in your life.
+            </Text>
+          </Stack>
 
-        {/* Login Card */}
-        <div {...stylex.props(styles.cardOuter)}>
-          <Card padding={6} elevation="med">
-            <div {...stylex.props(styles.cardBody)}>
-              <div {...stylex.props(styles.cardHeader)}>
-                <Lock size={20} />
-                <Heading level={2} weight="bold">
-                  Unlock Archive
-                </Heading>
-              </div>
-
-              <form onSubmit={handleSubmit} {...stylex.props(styles.form)}>
-                <div {...stylex.props(styles.passwordRow)}>
-                  <div {...stylex.props(styles.inputFlex)}>
-                    <TextInput
-                      label="Archive password"
-                      isLabelHidden
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={val => setPassword(val)}
-                      placeholder="Enter archive password"
-                      size="lg"
-                      width="100%"
-                      hasAutoFocus
-                    />
-                  </div>
-                  <Button
-                    label={showPassword ? 'Hide password' : 'Show password'}
-                    variant="secondary"
+          {/* Right Authentication Card Column */}
+          <Stack gap={5} xstyle={styles.cardCol}>
+            <Card padding={4} elevation="med" xstyle={styles.loginCard}>
+              <Stack as="form" gap={3} onSubmit={handleSubmit}>
+                <Stack xstyle={styles.passwordFieldWrap}>
+                  <TextInput
+                    label="Password"
+                    isLabelHidden
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={val => setPassword(val)}
+                    placeholder="Password"
                     size="lg"
-                    isIconOnly
-                    icon={showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    onClick={() => setShowPassword(s => !s)}
+                    width="100%"
+                    autoComplete="current-password"
+                    hasAutoFocus
+                    controlXstyle={styles.passwordControl}
                   />
-                </div>
+                  {password.length > 0 && (
+                    <Stack xstyle={styles.eyeToggleWrap}>
+                      <Button
+                        label={showPassword ? 'Hide password' : 'Show password'}
+                        variant="ghost"
+                        size="sm"
+                        isIconOnly
+                        icon={showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                        onClick={() => setShowPassword(s => !s)}
+                      />
+                    </Stack>
+                  )}
+                </Stack>
 
                 {error && <Banner status="error" title={error} />}
 
@@ -163,13 +222,73 @@ export default function LoginGate() {
                   width="100%"
                   isLoading={submitting}
                   isDisabled={!password.trim()}
-                  label={submitting ? 'Unlocking...' : 'Log In'}
+                  label={submitting ? 'Logging in...' : 'Log In'}
                 />
-              </form>
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
+
+                <HStack hAlign="center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    label="Forgot password?"
+                    onClick={() => setShowResetHint(v => !v)}
+                  />
+                </HStack>
+
+                {showResetHint && (
+                  <Banner
+                    status="info"
+                    title="Reset your archive password"
+                    description="Run `npm run set-password` in the fb-archive project directory to set a new password."
+                  />
+                )}
+
+                <Divider />
+
+                <HStack hAlign="center">
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    icon={resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                    label={resolvedTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                    onClick={toggleTheme}
+                  />
+                </HStack>
+              </Stack>
+            </Card>
+
+            <Text size="xsm" color="secondary" xstyle={styles.cardFootnote}>
+              <Text as="span" size="xsm" weight="semibold" color="primary">
+                Private Archive
+              </Text>{' '}
+              · Stored securely on Cloudflare R2 and protected by your password.
+            </Text>
+          </Stack>
+        </Stack>
+      </Stack>
+
+      {/* Facebook-style Bottom Footer */}
+      <Stack as="footer" xstyle={styles.footerSurface}>
+        <Stack gap={2} xstyle={styles.footerInner}>
+          <HStack gap={3} wrap="wrap">
+            {LANGUAGES.map(lang => (
+              <Text key={lang} size="2xs" color="secondary">
+                {lang}
+              </Text>
+            ))}
+          </HStack>
+          <Divider />
+          <HStack gap={3} wrap="wrap">
+            {ARCHIVE_SECTIONS.map(section => (
+              <Text key={section} size="2xs" color="secondary">
+                {section}
+              </Text>
+            ))}
+          </HStack>
+          <Text size="2xs" color="secondary">
+            Personal Facebook Archive · Meta © {new Date().getFullYear()}
+          </Text>
+        </Stack>
+      </Stack>
+    </Stack>
   );
 }
