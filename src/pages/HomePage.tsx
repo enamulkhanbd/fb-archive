@@ -1,13 +1,21 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
-import { Calendar, Sparkles, ArrowUpDown, Image as ImageIcon, FileText } from 'lucide-react';
+import {
+  SlidersHorizontal,
+  Sparkles,
+  ArrowUpDown,
+  Image as ImageIcon,
+  FileText,
+  X,
+} from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
+import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
-import { useArchiveData } from '../hooks/useArchiveData';
+import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
 import type { ArchivePost, ArchiveStory } from '../types/archive';
 import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
@@ -15,7 +23,7 @@ import PostCard from '../components/PostCard';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 15;
 
 const styles = stylex.create({
   feedCol: {
@@ -50,7 +58,7 @@ const styles = stylex.create({
     display: 'flex',
     gap: '10px',
     overflowX: 'auto',
-    paddingBottom: '6px',
+    paddingBottom: '4px',
   },
   storyCard: {
     position: 'relative',
@@ -100,30 +108,55 @@ const styles = stylex.create({
     color: '#FFFFFF',
     lineHeight: 1.2,
   },
-  filterCard: {
+  filterBarCard: {
     marginBottom: '16px',
   },
-  filterInner: {
+  filterTopBar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+    flexWrap: 'wrap',
+  },
+  filterTitleGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    flexWrap: 'wrap',
+  },
+  activeFilterChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    paddingBlock: '4px',
+    paddingInline: '10px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-accent-muted'],
+    color: colorVars['--color-text-accent'],
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  filterActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  filterDrawer: {
+    marginTop: '12px',
+    paddingTop: '12px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
+    gap: '10px',
   },
-  filterTopRow: {
+  filterRowControls: {
     display: 'flex',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: '8px',
-  },
-  filterLabel: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  filterControls: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
+    flexWrap: 'wrap',
   },
   pillRow: {
     display: 'flex',
@@ -158,28 +191,19 @@ const styles = stylex.create({
     transitionProperty: 'background-color, color',
     transitionDuration: '120ms',
   },
-  pillActiveSolid: {
+  pillActive: {
     backgroundColor: {
       default: colorVars['--color-accent-muted'],
       ':hover': colorVars['--color-accent-muted'],
     },
     color: colorVars['--color-text-accent'],
   },
-  pillActiveSoft: {
-    backgroundColor: {
-      default: colorVars['--color-accent-muted'],
-      ':hover': colorVars['--color-accent-muted'],
-    },
-    color: colorVars['--color-text-accent'],
-  },
-  countLine: {
-    marginBottom: '12px',
-    paddingInline: '4px',
-  },
-  loadMoreWrap: {
+  sentinel: {
     display: 'flex',
+    alignItems: 'center',
     justifyContent: 'center',
-    marginTop: '16px',
+    paddingBlock: '24px',
+    minHeight: '48px',
   },
 });
 
@@ -187,45 +211,145 @@ export default function HomePage() {
   const { manifest } = useAuth();
   const years = useMemo(() => manifest?.years || [], [manifest]);
 
-  const [selectedYear, setSelectedYear] = useState<string>(() => years[0]?.year || '');
+  // Optional filters — all off by default so News Feed is pure infinite scroll
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedMonth, setSelectedMonth] = useState<number>(0);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [onlyMedia, setOnlyMedia] = useState(false);
+
+  // Multi-year cache & infinite scroll state
+  const [loadedByYear, setLoadedByYear] = useState<Record<string, ArchivePost[]>>({});
+  const [loadedYearOrder, setLoadedYearOrder] = useState<string[]>([]);
+  const [fetchingYear, setFetchingYear] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
 
-  useEffect(() => {
-    if (!selectedYear && years.length > 0) {
-      setSelectedYear(years[0].year);
-    }
-  }, [years, selectedYear]);
+  const fetchingRef = useRef(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [selectedYear, selectedMonth, sortOrder, onlyMedia]);
-
-  const { data: yearPosts, loading } = useArchiveData<ArchivePost[]>(
-    selectedYear ? `posts/years/${selectedYear}.json` : null
-  );
   const { data: stories } = useArchiveData<ArchiveStory[]>('media/stories.json');
 
-  const currentYearMeta = years.find(y => y.year === selectedYear);
+  // Ordered list of years to stream based on active filter & sort
+  const targetYears = useMemo(() => {
+    if (years.length === 0) return [];
+    if (selectedYear !== 'all') return [selectedYear];
+    const list = years.map(y => y.year);
+    return sortOrder === 'newest' ? list : [...list].reverse();
+  }, [years, selectedYear, sortOrder]);
 
+  const loadYear = useCallback(
+    async (year: string) => {
+      if (fetchingRef.current) return;
+      if (loadedByYear[year]) {
+        setLoadedYearOrder(prev => (prev.includes(year) ? prev : [...prev, year]));
+        return;
+      }
+      fetchingRef.current = true;
+      setFetchingYear(true);
+      try {
+        const posts = await fetchArchiveJson<ArchivePost[]>(`posts/years/${year}.json`);
+        setLoadedByYear(prev => ({ ...prev, [year]: posts }));
+        setLoadedYearOrder(prev => (prev.includes(year) ? prev : [...prev, year]));
+      } catch {
+        setLoadedByYear(prev => ({ ...prev, [year]: [] }));
+        setLoadedYearOrder(prev => (prev.includes(year) ? prev : [...prev, year]));
+      } finally {
+        fetchingRef.current = false;
+        setFetchingYear(false);
+      }
+    },
+    [loadedByYear]
+  );
+
+  // Reset pagination and load first year whenever filter/sort changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+    setLoadedYearOrder([]);
+    if (targetYears.length > 0) {
+      const firstYear = targetYears[0];
+      if (loadedByYear[firstYear]) {
+        setLoadedYearOrder([firstYear]);
+      } else {
+        void loadYear(firstYear);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedYear, selectedMonth, onlyMedia, sortOrder, years.length]);
+
+  // Combine currently loaded years in target order and apply optional filters
   const filteredPosts = useMemo(() => {
-    let list = yearPosts || [];
-    if (selectedMonth > 0) {
-      list = list.filter(p => new Date(p.timestamp * 1000).getUTCMonth() + 1 === selectedMonth);
+    const activeYears = targetYears.filter(y => loadedYearOrder.includes(y));
+    const combined: ArchivePost[] = [];
+
+    for (const y of activeYears) {
+      let batch = loadedByYear[y] || [];
+      if (selectedMonth > 0) {
+        batch = batch.filter(p => new Date(p.timestamp * 1000).getUTCMonth() + 1 === selectedMonth);
+      }
+      if (onlyMedia) {
+        batch = batch.filter(p => p.media && p.media.length > 0);
+      }
+      const sorted = [...batch].sort((a, b) =>
+        sortOrder === 'newest' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
+      );
+      combined.push(...sorted);
     }
-    if (onlyMedia) {
-      list = list.filter(p => p.media && p.media.length > 0);
+
+    return combined;
+  }, [targetYears, loadedYearOrder, loadedByYear, selectedMonth, onlyMedia, sortOrder]);
+
+  const nextUnloadedYear = useMemo(
+    () => targetYears.find(y => !loadedYearOrder.includes(y)) || null,
+    [targetYears, loadedYearOrder]
+  );
+
+  const hasMore = visibleCount < filteredPosts.length || nextUnloadedYear !== null;
+
+  // Auto-load next year if current loaded years don't yet fill the visible window
+  useEffect(() => {
+    if (!fetchingYear && nextUnloadedYear && filteredPosts.length < visibleCount) {
+      void loadYear(nextUnloadedYear);
     }
-    return [...list].sort((a, b) =>
-      sortOrder === 'newest' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
+  }, [fetchingYear, nextUnloadedYear, filteredPosts.length, visibleCount, loadYear]);
+
+  // IntersectionObserver for seamless infinite scroll
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (!entries[0]?.isIntersecting) return;
+        if (visibleCount < filteredPosts.length) {
+          setVisibleCount(c => c + PAGE_SIZE);
+        } else if (nextUnloadedYear && !fetchingRef.current) {
+          void loadYear(nextUnloadedYear).then(() => {
+            setVisibleCount(c => c + PAGE_SIZE);
+          });
+        }
+      },
+      { rootMargin: '600px 0px' }
     );
-  }, [yearPosts, selectedMonth, onlyMedia, sortOrder]);
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, visibleCount, filteredPosts.length, nextUnloadedYear, loadYear]);
+
+  const currentYearMeta = years.find(y => y.year === selectedYear);
+  const hasActiveFilter =
+    selectedYear !== 'all' || selectedMonth > 0 || onlyMedia || sortOrder !== 'newest';
+
+  const clearFilters = () => {
+    setSelectedYear('all');
+    setSelectedMonth(0);
+    setOnlyMedia(false);
+    setSortOrder('newest');
+  };
 
   const visiblePosts = filteredPosts.slice(0, visibleCount);
   const recentStories = (stories || []).slice(0, 12);
+  const initialLoading = loadedYearOrder.length === 0 && (fetchingYear || years.length === 0);
 
   return (
     <div {...stylex.props(styles.feedCol)}>
@@ -236,7 +360,7 @@ export default function HomePage() {
             <div {...stylex.props(styles.storiesTitle)}>
               <Sparkles size={16} color="var(--color-accent)" />
               <Text size="sm" weight="semibold" color="secondary">
-                Stories Archive
+                Stories
               </Text>
             </div>
             <Link to="/stories" {...stylex.props(styles.accentLink)}>
@@ -291,96 +415,138 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Jump-to-Year & Month Filter Card */}
-      <Card padding={4} elevation="low" xstyle={styles.filterCard}>
-        <div {...stylex.props(styles.filterInner)}>
-          <div {...stylex.props(styles.filterTopRow)}>
-            <div {...stylex.props(styles.filterLabel)}>
-              <Calendar size={16} color="var(--color-accent)" />
-              <Text size="sm" weight="semibold" color="primary">
-                Jump to Year
-              </Text>
-            </div>
-
-            <div {...stylex.props(styles.filterControls)}>
-              <Button
-                size="sm"
-                variant={onlyMedia ? 'primary' : 'secondary'}
-                icon={<ImageIcon size={14} />}
-                label="With Media"
-                onClick={() => setOnlyMedia(m => !m)}
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<ArrowUpDown size={14} />}
-                label={sortOrder === 'newest' ? 'Newest' : 'Oldest'}
-                onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
-              />
-            </div>
+      {/* Optional Facebook-style Posts Header & Collapsible Filters */}
+      <Card padding={3} elevation="low" xstyle={styles.filterBarCard}>
+        <div {...stylex.props(styles.filterTopBar)}>
+          <div {...stylex.props(styles.filterTitleGroup)}>
+            <Text size="lg" weight="bold" color="primary">
+              Posts
+            </Text>
+            {hasActiveFilter && (
+              <span {...stylex.props(styles.activeFilterChip)}>
+                {[
+                  selectedYear !== 'all' ? selectedYear : null,
+                  selectedMonth > 0 ? formatMonthName(selectedMonth) : null,
+                  onlyMedia ? 'With Media' : null,
+                  sortOrder === 'oldest' ? 'Oldest First' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
           </div>
 
-          <div data-hide-scrollbar="" {...stylex.props(styles.pillRow)}>
-            {years.map(y => (
+          <div {...stylex.props(styles.filterActions)}>
+            {hasActiveFilter && (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<X size={14} />}
+                label="Clear"
+                onClick={clearFilters}
+              />
+            )}
+            <Button
+              size="sm"
+              variant={filtersOpen || hasActiveFilter ? 'primary' : 'secondary'}
+              icon={<SlidersHorizontal size={14} />}
+              label="Filters"
+              onClick={() => setFiltersOpen(o => !o)}
+            />
+          </div>
+        </div>
+
+        {filtersOpen && (
+          <div {...stylex.props(styles.filterDrawer)}>
+            <div {...stylex.props(styles.filterRowControls)}>
+              <Text size="xsm" weight="semibold" color="secondary">
+                Filter by year or media (optional)
+              </Text>
+              <div {...stylex.props(styles.filterActions)}>
+                <Button
+                  size="sm"
+                  variant={onlyMedia ? 'primary' : 'secondary'}
+                  icon={<ImageIcon size={14} />}
+                  label="With Media"
+                  onClick={() => setOnlyMedia(m => !m)}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<ArrowUpDown size={14} />}
+                  label={sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
+                  onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
+                />
+              </div>
+            </div>
+
+            <div data-hide-scrollbar="" {...stylex.props(styles.pillRow)}>
               <button
-                key={y.year}
                 type="button"
                 onClick={() => {
-                  setSelectedYear(y.year);
+                  setSelectedYear('all');
                   setSelectedMonth(0);
                 }}
-                {...stylex.props(
-                  styles.pill,
-                  selectedYear === y.year && styles.pillActiveSolid
-                )}
+                {...stylex.props(styles.pill, selectedYear === 'all' && styles.pillActive)}
               >
-                {y.year} <span style={{ opacity: 0.78 }}>({y.count})</span>
+                All Years
               </button>
-            ))}
-          </div>
-
-          {currentYearMeta && currentYearMeta.months.length > 1 && (
-            <div data-hide-scrollbar="" {...stylex.props(styles.monthRow)}>
-              <button
-                type="button"
-                onClick={() => setSelectedMonth(0)}
-                {...stylex.props(styles.pill, selectedMonth === 0 && styles.pillActiveSoft)}
-              >
-                All Months
-              </button>
-              {currentYearMeta.months.map(m => (
+              {years.map(y => (
                 <button
-                  key={m}
+                  key={y.year}
                   type="button"
-                  onClick={() => setSelectedMonth(m)}
-                  {...stylex.props(styles.pill, selectedMonth === m && styles.pillActiveSoft)}
+                  onClick={() => {
+                    setSelectedYear(y.year);
+                    setSelectedMonth(0);
+                  }}
+                  {...stylex.props(styles.pill, selectedYear === y.year && styles.pillActive)}
                 >
-                  {formatMonthName(m)}
+                  {y.year} <span style={{ opacity: 0.75 }}>({y.count})</span>
                 </button>
               ))}
             </div>
-          )}
-        </div>
+
+            {selectedYear !== 'all' && currentYearMeta && currentYearMeta.months.length > 1 && (
+              <div data-hide-scrollbar="" {...stylex.props(styles.monthRow)}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMonth(0)}
+                  {...stylex.props(styles.pill, selectedMonth === 0 && styles.pillActive)}
+                >
+                  All Months
+                </button>
+                {currentYearMeta.months.map(m => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setSelectedMonth(m)}
+                    {...stylex.props(styles.pill, selectedMonth === m && styles.pillActive)}
+                  >
+                    {formatMonthName(m)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
-      {/* Feed */}
-      {loading ? (
+      {/* Infinite-Scrolling News Feed */}
+      {initialLoading ? (
         <PostSkeleton count={3} />
-      ) : filteredPosts.length === 0 ? (
+      ) : filteredPosts.length === 0 && !nextUnloadedYear && !fetchingYear ? (
         <EmptyState
           icon={<FileText size={24} />}
           title="No posts found"
-          description="Try switching to another year, month, or clearing the media filter."
+          description="Try clearing your filters to browse your full archive feed."
+          action={
+            hasActiveFilter ? (
+              <Button variant="primary" label="Clear Filters" onClick={clearFilters} />
+            ) : undefined
+          }
         />
       ) : (
         <>
-          <div {...stylex.props(styles.countLine)}>
-            <Text size="xsm" color="secondary">
-              Showing {visiblePosts.length} of {formatCount(filteredPosts.length)} posts in {selectedYear}
-              {selectedMonth > 0 ? ` · ${formatMonthName(selectedMonth)}` : ''}
-            </Text>
-          </div>
-
           {visiblePosts.map(post => (
             <PostCard
               key={post.id}
@@ -389,16 +555,16 @@ export default function HomePage() {
             />
           ))}
 
-          {visibleCount < filteredPosts.length && (
-            <div {...stylex.props(styles.loadMoreWrap)}>
-              <Button
-                variant="primary"
-                size="lg"
-                label={`Load More (${formatCount(filteredPosts.length - visibleCount)} remaining in ${selectedYear})`}
-                onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-              />
-            </div>
-          )}
+          {/* Infinite Scroll Sentinel */}
+          <div ref={sentinelRef} {...stylex.props(styles.sentinel)}>
+            {hasMore ? (
+              <Spinner size="md" label="Loading more posts..." />
+            ) : (
+              <Text size="xsm" color="secondary">
+                You&apos;ve reached the end of your archive feed.
+              </Text>
+            )}
+          </div>
         </>
       )}
 
