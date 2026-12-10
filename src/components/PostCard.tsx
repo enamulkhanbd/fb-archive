@@ -98,7 +98,16 @@ const styles = stylex.create({
   },
   bodyText: {
     fontSize: '15px',
-    lineHeight: 1.55,
+    lineHeight: 1.38,
+    color: colorVars['--color-text-primary'],
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+    margin: 0,
+  },
+  bodyTextShort: {
+    fontSize: '24px',
+    lineHeight: 1.25,
+    fontWeight: 400,
     color: colorVars['--color-text-primary'],
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
@@ -349,7 +358,15 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
         {/* Body Text */}
         {text && (
           <div {...stylex.props(styles.bodyWrap)}>
-            <p {...stylex.props(styles.bodyText)}>{displayText}</p>
+            <p
+              {...stylex.props(
+                media.length === 0 && text.length <= 85 && (!post.links || post.links.length === 0)
+                  ? styles.bodyTextShort
+                  : styles.bodyText
+              )}
+            >
+              {displayText}
+            </p>
             {isLong && (
               <button
                 type="button"

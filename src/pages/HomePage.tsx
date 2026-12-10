@@ -160,10 +160,10 @@ const styles = stylex.create({
   },
   pillActiveSolid: {
     backgroundColor: {
-      default: colorVars['--color-accent'],
-      ':hover': colorVars['--color-accent'],
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
     },
-    color: colorVars['--color-on-accent'],
+    color: colorVars['--color-text-accent'],
   },
   pillActiveSoft: {
     backgroundColor: {

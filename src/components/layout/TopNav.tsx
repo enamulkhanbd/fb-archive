@@ -8,7 +8,6 @@ import {
   UserCheck,
   Flag,
   Search,
-  MessageCircle,
   Bell,
   Moon,
   Sun,
@@ -581,8 +580,8 @@ export default function TopNav() {
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Search Archive"
-                aria-label="Search Archive"
+                placeholder="Search Facebook"
+                aria-label="Search Facebook Archive"
                 {...stylex.props(styles.searchInput)}
               />
             </form>
@@ -619,7 +618,11 @@ export default function TopNav() {
                           isActive && styles.centerTabHoverBoxActive
                         )}
                       >
-                        <Icon size={24} strokeWidth={isActive ? 2.4 : 1.9} />
+                        <Icon
+                          size={24}
+                          strokeWidth={isActive ? 2.2 : 1.85}
+                          fill={isActive ? 'currentColor' : 'none'}
+                        />
                       </span>
                       {isActive && <span {...stylex.props(styles.activeBar)} />}
                     </div>
@@ -631,8 +634,10 @@ export default function TopNav() {
 
           {/* Right: Messenger, Notifications, Account */}
           <div ref={menuRef} {...stylex.props(styles.rightCluster)}>
-            <Link to="/messenger" title="Messenger" {...stylex.props(styles.iconBtn)}>
-              <MessageCircle size={20} />
+            <Link to="/messenger" title="Messenger" aria-label="Messenger" {...stylex.props(styles.iconBtn)}>
+              <svg viewBox="0 0 28 28" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
+              </svg>
             </Link>
 
             <button
@@ -645,7 +650,7 @@ export default function TopNav() {
                 openMenu === 'notifications' && styles.iconBtnActive
               )}
             >
-              <Bell size={20} />
+              <Bell size={20} fill={openMenu === 'notifications' ? 'currentColor' : 'none'} />
             </button>
 
             <button

@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
-import { Clock, MessageCircle } from 'lucide-react';
-import { Card } from '@astryxdesign/core/Card';
+import { Clock } from 'lucide-react';
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
@@ -17,72 +16,88 @@ const styles = stylex.create({
       '@media (min-width: 1280px)': 'flex',
     },
     flexDirection: 'column',
-    gap: '16px',
-    width: '290px',
+    width: '300px',
     flexShrink: 0,
     position: 'sticky',
     top: '68px',
     height: 'calc(100vh - 76px)',
     overflowY: 'auto',
-    paddingLeft: '4px',
+    paddingLeft: '8px',
   },
-  cardHeader: {
+  section: {
+    paddingBottom: '12px',
+    marginBottom: '12px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  sectionHeader: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: '10px',
+    paddingInline: '8px',
+    marginBottom: '8px',
   },
-  titleRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
+  sectionTitle: {
+    fontSize: '17px',
+    fontWeight: 600,
     color: colorVars['--color-text-secondary'],
+    margin: 0,
   },
   accentLink: {
-    fontSize: '12px',
-    fontWeight: 600,
+    fontSize: '13px',
+    fontWeight: 500,
     color: colorVars['--color-text-accent'],
     textDecoration: {
       default: 'none',
       ':hover': 'underline',
     },
   },
-  memoryBox: {
-    display: 'block',
-    padding: '10px',
+  memoryRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '10px',
+    padding: '8px',
     borderRadius: radiusVars['--radius-element'],
+    textDecoration: 'none',
     backgroundColor: {
-      default: colorVars['--color-accent-muted'],
+      default: 'transparent',
       ':hover': colorVars['--color-overlay-hover'],
     },
-    textDecoration: 'none',
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
+  },
+  memoryIcon: {
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    backgroundColor: colorVars['--color-accent-muted'],
+    color: colorVars['--color-accent'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   statsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(2, 1fr)',
-    gap: '8px',
-    textAlign: 'center',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '6px',
+    paddingInline: '4px',
   },
   statTile: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    padding: '8px',
+    paddingBlock: '8px',
+    paddingInline: '4px',
     borderRadius: radiusVars['--radius-element'],
     backgroundColor: {
-      default: colorVars['--color-background-muted'],
-      ':hover': colorVars['--color-neutral'],
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
     },
     textDecoration: 'none',
     transitionProperty: 'background-color',
     transitionDuration: '120ms',
-  },
-  contactsHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingInline: '8px',
-    marginBottom: '6px',
   },
   contactsList: {
     display: 'flex',
@@ -92,7 +107,7 @@ const styles = stylex.create({
   contactRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
+    gap: '12px',
     paddingBlock: '7px',
     paddingInline: '8px',
     borderRadius: radiusVars['--radius-element'],
@@ -101,6 +116,8 @@ const styles = stylex.create({
       default: 'transparent',
       ':hover': colorVars['--color-overlay-hover'],
     },
+    transitionProperty: 'background-color',
+    transitionDuration: '120ms',
   },
   colMin: {
     minWidth: 0,
@@ -123,45 +140,43 @@ export default function RightSidebar() {
 
   return (
     <aside {...stylex.props(styles.aside)}>
-      {/* On This Day Memories */}
-      <Card padding={3} elevation="low">
-        <div {...stylex.props(styles.cardHeader)}>
-          <div {...stylex.props(styles.titleRow)}>
-            <Clock size={16} color="var(--color-accent)" />
-            <Text size="sm" weight="semibold" color="secondary">
-              On This Day
-            </Text>
-          </div>
+      {/* On This Day */}
+      <div {...stylex.props(styles.section)}>
+        <div {...stylex.props(styles.sectionHeader)}>
+          <h3 {...stylex.props(styles.sectionTitle)}>On This Day</h3>
           <Link to="/memories" {...stylex.props(styles.accentLink)}>
             See all
           </Link>
         </div>
 
-        {todayMemories.length > 0 ? (
-          <Link to="/memories" {...stylex.props(styles.memoryBox)}>
-            <Text size="sm" weight="semibold" color="primary" display="block">
-              {todayMemories.length} {todayMemories.length === 1 ? 'memory' : 'memories'} from this day
-            </Text>
-            <Text size="xsm" color="secondary" maxLines={2} display="block">
-              {todayMemories[0].text || todayMemories[0].title || 'View photo memory'}
-            </Text>
-          </Link>
-        ) : (
-          <Link to="/memories" style={{ textDecoration: 'none' }}>
-            <Text size="xsm" color="secondary" display="block">
-              No posts on today&apos;s date — click to browse any date of the year.
-            </Text>
-          </Link>
-        )}
-      </Card>
+        <Link to="/memories" {...stylex.props(styles.memoryRow)}>
+          <div {...stylex.props(styles.memoryIcon)}>
+            <Clock size={18} />
+          </div>
+          <div {...stylex.props(styles.colMin)}>
+            {todayMemories.length > 0 ? (
+              <>
+                <Text size="sm" weight="semibold" color="primary" display="block">
+                  {todayMemories.length} {todayMemories.length === 1 ? 'memory' : 'memories'} today
+                </Text>
+                <Text size="xsm" color="secondary" maxLines={2} display="block">
+                  {todayMemories[0].text || todayMemories[0].title || 'View photo memory'}
+                </Text>
+              </>
+            ) : (
+              <Text size="sm" color="secondary" display="block">
+                No memories on today&apos;s date. Browse any date of the year.
+              </Text>
+            )}
+          </div>
+        </Link>
+      </div>
 
-      {/* Archive Summary */}
+      {/* Your Archive */}
       {counts && (
-        <Card padding={3} elevation="low">
-          <div {...stylex.props(styles.cardHeader)}>
-            <Text size="sm" weight="semibold" color="secondary">
-              Your Archive
-            </Text>
+        <div {...stylex.props(styles.section)}>
+          <div {...stylex.props(styles.sectionHeader)}>
+            <h3 {...stylex.props(styles.sectionTitle)}>Your Archive</h3>
           </div>
           <div {...stylex.props(styles.statsGrid)}>
             {[
@@ -173,7 +188,7 @@ export default function RightSidebar() {
               { label: 'Reactions', val: counts.reactions, to: '/activity' },
             ].map(s => (
               <Link key={s.label} to={s.to} {...stylex.props(styles.statTile)}>
-                <Text size="sm" weight="bold" color="accent">
+                <Text size="sm" weight="bold" color="primary">
                   {formatCount(s.val)}
                 </Text>
                 <Text size="2xs" color="secondary">
@@ -182,24 +197,19 @@ export default function RightSidebar() {
               </Link>
             ))}
           </div>
-        </Card>
+        </div>
       )}
 
       {/* Contacts */}
       <div>
-        <div {...stylex.props(styles.contactsHeader)}>
-          <div {...stylex.props(styles.titleRow)}>
-            <MessageCircle size={15} />
-            <Text size="sm" weight="semibold" color="secondary">
-              Contacts
-            </Text>
-          </div>
+        <div {...stylex.props(styles.sectionHeader)}>
+          <h3 {...stylex.props(styles.sectionTitle)}>Contacts</h3>
           <Link to="/messenger" {...stylex.props(styles.accentLink)}>
             Messenger
           </Link>
         </div>
         <div {...stylex.props(styles.contactsList)}>
-          {(msgIndex?.threads || []).slice(0, 12).map(thread => (
+          {(msgIndex?.threads || []).slice(0, 14).map(thread => (
             <Link
               key={thread.id}
               to={`/messenger/${encodeURIComponent(thread.id)}`}
