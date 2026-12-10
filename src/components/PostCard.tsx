@@ -1,13 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
-import { MapPin, Calendar, ExternalLink, Sparkles, Globe, Users } from 'lucide-react';
+import {
+  MapPin,
+  Calendar,
+  ExternalLink,
+  Sparkles,
+  Globe,
+  Users,
+  Heart,
+  MessageCircle,
+  StickyNote,
+} from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
+import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
-import type { ArchivePost, GroupPost } from '../types/archive';
+import type { ArchivePost, GroupPost, OwnPostComment } from '../types/archive';
 import { useAuth } from '../context/AuthContext';
+import { useArchiveData } from '../hooks/useArchiveData';
 import { formatFullDate, formatRelativeTime } from '../utils/format';
+import {
+  findOwnCommentsForPost,
+  getPostNote,
+  isPostFavorited,
+  POST_INTERACTIONS_EVENT,
+  savePostNote,
+  togglePostFavorite,
+} from '../utils/postInteractions';
 import Avatar from './Avatar';
 import type { LightboxItem } from './MediaLightbox';
 
@@ -270,7 +291,7 @@ const styles = stylex.create({
   },
   footer: {
     paddingInline: '16px',
-    paddingBlock: '9px',
+    paddingBlock: '8px',
     borderTopWidth: '1px',
     borderTopStyle: 'solid',
     borderTopColor: colorVars['--color-border'],
@@ -280,11 +301,125 @@ const styles = stylex.create({
     fontSize: '12px',
     color: colorVars['--color-text-secondary'],
   },
+  actionBar: {
+    marginInline: '12px',
+    paddingBlock: '4px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    display: 'grid',
+    gridTemplateColumns: 'repeat(3, 1fr)',
+    gap: '4px',
+  },
+  actionBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-inner'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-secondary'],
+    fontSize: '13px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transitionProperty: 'background-color, color',
+    transitionDuration: '120ms',
+  },
+  actionBtnActive: {
+    color: colorVars['--color-accent'],
+  },
+  actionBtnFav: {
+    color: colorVars['--color-text-red'],
+  },
+  drawerWrap: {
+    paddingInline: '16px',
+    paddingTop: '10px',
+    paddingBottom: '12px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  commentRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '8px',
+  },
+  commentBubble: {
+    backgroundColor: colorVars['--color-background-muted'],
+    borderRadius: '16px',
+    paddingBlock: '8px',
+    paddingInline: '12px',
+    maxWidth: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  commentText: {
+    fontSize: '13px',
+    lineHeight: 1.4,
+    color: colorVars['--color-text-primary'],
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+    margin: 0,
+  },
+  noteRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  noteInputFlex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  savedNoteBox: {
+    paddingBlock: '8px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-accent-muted'],
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: '8px',
+  },
 });
 
 export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   const { manifest } = useAuth();
   const [expanded, setExpanded] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [favorited, setFavorited] = useState(() => isPostFavorited(post.id));
+  const [savedNote, setSavedNote] = useState(() => getPostNote(post.id));
+  const [noteDraft, setNoteDraft] = useState(() => getPostNote(post.id));
+
+  const groupPost = isGroupPost(post);
+
+  const { data: ownComments } = useArchiveData<OwnPostComment[]>(
+    !groupPost ? 'activity/own-comments.json' : null
+  );
+
+  useEffect(() => {
+    const sync = () => {
+      setFavorited(isPostFavorited(post.id));
+      const latestNote = getPostNote(post.id);
+      setSavedNote(latestNote);
+    };
+    window.addEventListener(POST_INTERACTIONS_EVENT, sync);
+    return () => window.removeEventListener(POST_INTERACTIONS_EVENT, sync);
+  }, [post.id]);
+
+  const matchedComments = useMemo(
+    () => (groupPost ? [] : findOwnCommentsForPost(ownComments, post.timestamp, 48)),
+    [groupPost, ownComments, post.timestamp]
+  );
 
   const authorName = manifest?.profile.name || 'Enamul Khan';
   const authorAvatar = manifest?.profile.avatar || '';
@@ -308,7 +443,15 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
     onOpenLightbox(items, idx);
   };
 
-  const groupPost = isGroupPost(post);
+  const handleToggleFavorite = () => {
+    setFavorited(togglePostFavorite(post.id));
+  };
+
+  const handleSaveNote = () => {
+    savePostNote(post.id, noteDraft);
+    setSavedNote(noteDraft.trim());
+    setNoteOpen(false);
+  };
 
   return (
     <Card padding={0} elevation="low" xstyle={styles.card}>
@@ -508,12 +651,154 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
               ? 'Posted on another timeline'
               : 'Timeline Post'}
           </span>
-          {media.length > 0 && (
-            <span>
-              {media.length} {media.length === 1 ? 'attachment' : 'attachments'}
-            </span>
-          )}
+          <span>
+            {[
+              media.length > 0
+                ? `${media.length} ${media.length === 1 ? 'attachment' : 'attachments'}`
+                : null,
+              matchedComments.length > 0
+                ? `${matchedComments.length} ${matchedComments.length === 1 ? 'comment' : 'comments'}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
         </div>
+
+        {/* Facebook-style Archive Action Bar */}
+        <div {...stylex.props(styles.actionBar)}>
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-pressed={favorited}
+            {...stylex.props(styles.actionBtn, favorited && styles.actionBtnFav)}
+          >
+            <Heart size={16} fill={favorited ? 'currentColor' : 'none'} />
+            <span>{favorited ? 'Favorited' : 'Favorite'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCommentsOpen(o => !o)}
+            aria-expanded={commentsOpen}
+            {...stylex.props(
+              styles.actionBtn,
+              (commentsOpen || matchedComments.length > 0) && styles.actionBtnActive
+            )}
+          >
+            <MessageCircle size={16} />
+            <span>
+              {matchedComments.length > 0 ? `Comments (${matchedComments.length})` : 'Comments'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setNoteDraft(savedNote);
+              setNoteOpen(o => !o);
+            }}
+            aria-expanded={noteOpen}
+            {...stylex.props(
+              styles.actionBtn,
+              (noteOpen || Boolean(savedNote)) && styles.actionBtnActive
+            )}
+          >
+            <StickyNote size={16} />
+            <span>{savedNote ? 'Note' : 'Add Note'}</span>
+          </button>
+        </div>
+
+        {/* Saved Private Note Preview */}
+        {savedNote && !noteOpen && (
+          <div {...stylex.props(styles.drawerWrap)}>
+            <div {...stylex.props(styles.savedNoteBox)}>
+              <div>
+                <Text size="2xs" weight="bold" color="accent" display="block">
+                  Personal Note
+                </Text>
+                <Text size="xsm" color="primary">
+                  {savedNote}
+                </Text>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                label="Edit"
+                onClick={() => {
+                  setNoteDraft(savedNote);
+                  setNoteOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Private Note Editor */}
+        {noteOpen && (
+          <div {...stylex.props(styles.drawerWrap)}>
+            <div {...stylex.props(styles.noteRow)}>
+              <div {...stylex.props(styles.noteInputFlex)}>
+                <TextInput
+                  label="Personal note"
+                  isLabelHidden
+                  placeholder="Write a private memory or note for this post..."
+                  value={noteDraft}
+                  onChange={setNoteDraft}
+                  onEnter={handleSaveNote}
+                  size="sm"
+                  width="100%"
+                />
+              </div>
+              <Button size="sm" variant="primary" label="Save" onClick={handleSaveNote} />
+              {savedNote && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  label="Clear"
+                  onClick={() => {
+                    setNoteDraft('');
+                    savePostNote(post.id, '');
+                    setSavedNote('');
+                    setNoteOpen(false);
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Matched Own-Post Comments Drawer */}
+        {commentsOpen && (
+          <div {...stylex.props(styles.drawerWrap)}>
+            {matchedComments.length === 0 ? (
+              <Text size="xsm" color="secondary">
+                No follow-up comments from you were found within 48 hours of this post. (Facebook
+                data exports don&apos;t include other people&apos;s comments.)
+              </Text>
+            ) : (
+              <>
+                <Text size="2xs" weight="semibold" color="secondary">
+                  Your comments posted around this time
+                </Text>
+                {matchedComments.map(c => (
+                  <div key={c.id} {...stylex.props(styles.commentRow)}>
+                    <Avatar src={authorAvatar} name={authorName} size="xs" />
+                    <div {...stylex.props(styles.commentBubble)}>
+                      <Text size="xsm" weight="bold" color="primary">
+                        {authorName}
+                      </Text>
+                      <p {...stylex.props(styles.commentText)}>{c.text}</p>
+                      <Text size="2xs" color="secondary">
+                        {formatFullDate(c.timestamp)}
+                      </Text>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
       </article>
     </Card>
   );

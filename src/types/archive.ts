@@ -271,6 +271,36 @@ export interface ActivityReaction {
   title: string;
 }
 
+export interface OwnPostComment {
+  id: string;
+  timestamp: number;
+  title: string;
+  text: string;
+}
+
+export interface TopInteractedPerson {
+  name: string;
+  total: number;
+  reactions: number;
+  comments: number;
+  topReaction: string;
+}
+
+export interface ActivityYearStat {
+  year: number;
+  comments: number;
+  reactions: number;
+}
+
+export interface ActivityInsights {
+  totalComments: number;
+  totalReactions: number;
+  ownPostCommentsCount: number;
+  reactionBreakdown: Record<string, number>;
+  topPeople: TopInteractedPerson[];
+  byYear: ActivityYearStat[];
+}
+
 export interface ArchiveNotification {
   id: string;
   timestamp: number;

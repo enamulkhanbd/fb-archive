@@ -1,4 +1,5 @@
 import type {
+  ActivityComment,
   ArchivePost,
   ArchiveStory,
   ArchiveVideo,
@@ -32,6 +33,7 @@ export interface YearMemoryGroup {
   stories: ArchiveStory[];
   videos: ArchiveVideo[];
   events: MemoryEventItem[];
+  comments: ActivityComment[];
   isJoinAnniversary: boolean;
 }
 
@@ -46,6 +48,7 @@ export interface DayMemoriesResult {
     stories: number;
     videos: number;
     events: number;
+    comments: number;
     milestones: number;
   };
   hiddenCount: number;
@@ -151,6 +154,41 @@ export function getLocalPostsForDate(
   return matched.sort((a, b) => b.timestamp - a.timestamp);
 }
 
+export function getLocalCommentsForDate(
+  commentsOnThisDay: Record<string, ActivityComment[]> | null | undefined,
+  month: number,
+  day: number
+): ActivityComment[] {
+  if (!commentsOnThisDay) return [];
+  const prev = shiftMonthDay(month, day, -1);
+  const next = shiftMonthDay(month, day, 1);
+  const keys = Array.from(
+    new Set([
+      formatMonthDayKey(prev.month, prev.day),
+      formatMonthDayKey(month, day),
+      formatMonthDayKey(next.month, next.day),
+    ])
+  );
+
+  const seen = new Set<string>();
+  const matched: ActivityComment[] = [];
+
+  for (const k of keys) {
+    const bucket = commentsOnThisDay[k];
+    if (!bucket) continue;
+    for (const c of bucket) {
+      if (seen.has(c.id)) continue;
+      const parts = getLocalDateParts(c.timestamp);
+      if (parts && parts.month === month && parts.day === day) {
+        seen.add(c.id);
+        matched.push(c);
+      }
+    }
+  }
+
+  return matched.sort((a, b) => b.timestamp - a.timestamp);
+}
+
 export function loadMemoriesPreferences(): MemoriesPreferences {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
@@ -190,6 +228,7 @@ function isTextMentioningHiddenPerson(text: string, lowerHiddenPeople: string[])
 
 export interface MemoriesSources {
   onThisDay?: Record<string, ArchivePost[]> | null;
+  commentsOnThisDay?: Record<string, ActivityComment[]> | null;
   friendsData?: FriendsData | null;
   stories?: ArchiveStory[] | null;
   videos?: ArchiveVideo[] | null;
@@ -223,6 +262,7 @@ export function computeDayMemories(
         stories: [],
         videos: [],
         events: [],
+        comments: [],
         isJoinAnniversary: false,
       };
       byYear.set(year, g);
@@ -320,7 +360,22 @@ export function computeDayMemories(
     }
   }
 
-  // 6. Facebook Join Anniversary
+  // 6. Comments written on this day
+  const dayComments = getLocalCommentsForDate(sources.commentsOnThisDay, month, day);
+  for (const comment of dayComments) {
+    const parts = getLocalDateParts(comment.timestamp);
+    if (!parts) continue;
+    if (
+      isDateHidden(parts.isoDate, ranges) ||
+      isTextMentioningHiddenPerson(`${comment.title} ${comment.text}`, lowerHiddenPeople)
+    ) {
+      hiddenCount += 1;
+      continue;
+    }
+    getGroup(parts.year).comments.push(comment);
+  }
+
+  // 7. Facebook Join Anniversary
   if (sources.registrationTimestamp) {
     const regParts = getLocalDateParts(sources.registrationTimestamp);
     if (regParts && regParts.month === month && regParts.day === day) {
@@ -335,6 +390,7 @@ export function computeDayMemories(
   let storiesCount = 0;
   let videosCount = 0;
   let eventsCount = 0;
+  let commentsCount = 0;
   let milestonesCount = 0;
 
   for (const g of groups) {
@@ -343,6 +399,7 @@ export function computeDayMemories(
     storiesCount += g.stories.length;
     videosCount += g.videos.length;
     eventsCount += g.events.length;
+    commentsCount += g.comments.length;
     if (g.isJoinAnniversary) milestonesCount += 1;
   }
 
@@ -351,12 +408,20 @@ export function computeDayMemories(
     day,
     groups,
     counts: {
-      total: postsCount + friendsCount + storiesCount + videosCount + eventsCount + milestonesCount,
+      total:
+        postsCount +
+        friendsCount +
+        storiesCount +
+        videosCount +
+        eventsCount +
+        commentsCount +
+        milestonesCount,
       posts: postsCount,
       friends: friendsCount,
       stories: storiesCount,
       videos: videosCount,
       events: eventsCount,
+      comments: commentsCount,
       milestones: milestonesCount,
     },
     hiddenCount,
@@ -408,6 +473,15 @@ export function buildActiveMemoryDayKeys(sources: MemoriesSources): Set<string> 
     for (const ev of allEvents) {
       const parts = getLocalDateParts(ev.startTimestamp);
       if (parts) keys.add(parts.key);
+    }
+  }
+
+  if (sources.commentsOnThisDay) {
+    for (const bucket of Object.values(sources.commentsOnThisDay)) {
+      for (const c of bucket) {
+        const parts = getLocalDateParts(c.timestamp);
+        if (parts) keys.add(parts.key);
+      }
     }
   }
 

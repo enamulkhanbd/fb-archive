@@ -7,6 +7,7 @@ import {
   Clock,
   Film,
   MapPin,
+  MessageSquare,
   PartyPopper,
   Shuffle,
   SlidersHorizontal,
@@ -31,6 +32,7 @@ import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
 import { emitMemoriesPrefsChanged } from '../hooks/useTodayMemories';
 import type {
+  ActivityComment,
   ArchivePost,
   ArchiveStory,
   ArchiveVideo,
@@ -57,7 +59,7 @@ import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 type ViewMode = 'day' | 'week';
-type CategoryFilter = 'all' | 'posts' | 'friends' | 'media' | 'events';
+type CategoryFilter = 'all' | 'posts' | 'friends' | 'media' | 'events' | 'comments';
 
 const styles = stylex.create({
   feedCol: {
@@ -186,6 +188,12 @@ const styles = stylex.create({
     borderRadius: radiusVars['--radius-element'],
     backgroundColor: colorVars['--color-background-muted'],
   },
+  commentBubble: {
+    paddingBlock: '8px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    backgroundColor: colorVars['--color-background-muted'],
+  },
 });
 
 function formatYearsAgo(yearsAgo: number): string {
@@ -199,6 +207,7 @@ function summarizeCounts(counts: {
   stories: number;
   videos: number;
   events: number;
+  comments: number;
   milestones: number;
 }): string {
   const parts: string[] = [];
@@ -210,6 +219,8 @@ function summarizeCounts(counts: {
     parts.push(`${mediaTotal} ${mediaTotal === 1 ? 'story/video' : 'stories & videos'}`);
   if (counts.events > 0)
     parts.push(`${counts.events} ${counts.events === 1 ? 'event' : 'events'}`);
+  if (counts.comments > 0)
+    parts.push(`${counts.comments} ${counts.comments === 1 ? 'comment' : 'comments'}`);
   if (counts.milestones > 0) parts.push('join anniversary');
   return parts.join(' · ');
 }
@@ -222,17 +233,20 @@ interface YearGroupSectionProps {
 
 function YearGroupSection({ group, category, onOpenLightbox }: YearGroupSectionProps) {
   const [showAllFriends, setShowAllFriends] = useState(false);
+  const [showAllComments, setShowAllComments] = useState(false);
 
   const showPosts = category === 'all' || category === 'posts';
   const showFriends = category === 'all' || category === 'friends';
   const showMedia = category === 'all' || category === 'media';
   const showEvents = category === 'all' || category === 'events';
+  const showComments = category === 'all' || category === 'comments';
 
   const visiblePosts = showPosts ? group.posts : [];
   const visibleFriends = showFriends ? group.friends : [];
   const visibleStories = showMedia ? group.stories : [];
   const visibleVideos = showMedia ? group.videos : [];
   const visibleEvents = showEvents ? group.events : [];
+  const visibleComments = showComments ? group.comments : [];
   const showMilestone = category === 'all' && group.isJoinAnniversary;
 
   const hasContent =
@@ -241,7 +255,8 @@ function YearGroupSection({ group, category, onOpenLightbox }: YearGroupSectionP
     visibleFriends.length > 0 ||
     visibleStories.length > 0 ||
     visibleVideos.length > 0 ||
-    visibleEvents.length > 0;
+    visibleEvents.length > 0 ||
+    visibleComments.length > 0;
 
   if (!hasContent) return null;
 
@@ -459,6 +474,50 @@ function YearGroupSection({ group, category, onOpenLightbox }: YearGroupSectionP
       {visiblePosts.map(post => (
         <PostCard key={post.id} post={post} onOpenLightbox={onOpenLightbox} />
       ))}
+
+      {visibleComments.length > 0 && (
+        <Card padding={4} elevation="low">
+          <Stack gap={3}>
+            <HStack gap={2} vAlign="center">
+              <MessageSquare size={16} color="var(--color-accent)" />
+              <Text size="sm" weight="bold" color="primary">
+                Comments you wrote on this day in {group.year}
+              </Text>
+              <Text size="xsm" color="secondary">
+                ({visibleComments.length})
+              </Text>
+            </HStack>
+            <Stack gap={2}>
+              {(showAllComments ? visibleComments : visibleComments.slice(0, 4)).map(comment => (
+                <Stack key={comment.id} gap={1} xstyle={styles.commentBubble}>
+                  <Text size="2xs" weight="semibold" color="secondary">
+                    {comment.title}
+                  </Text>
+                  {comment.text && (
+                    <Text size="sm" color="primary">
+                      {comment.text}
+                    </Text>
+                  )}
+                </Stack>
+              ))}
+            </Stack>
+            {visibleComments.length > 4 && (
+              <HStack hAlign="start">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  label={
+                    showAllComments
+                      ? 'Show fewer'
+                      : `Show all ${visibleComments.length} comments`
+                  }
+                  onClick={() => setShowAllComments(v => !v)}
+                />
+              </HStack>
+            )}
+          </Stack>
+        </Card>
+      )}
     </Stack>
   );
 }
@@ -488,6 +547,9 @@ export default function MemoriesPage() {
   const { data: onThisDay, loading: postsLoading } = useArchiveData<Record<string, ArchivePost[]>>(
     'posts/on-this-day.json'
   );
+  const { data: commentsOnThisDay } = useArchiveData<Record<string, ActivityComment[]>>(
+    'activity/comments-on-this-day.json'
+  );
   const { data: friendsData, loading: friendsLoading } =
     useArchiveData<FriendsData>('friends/index.json');
   const { data: stories, loading: storiesLoading } =
@@ -500,13 +562,22 @@ export default function MemoriesPage() {
   const sources = useMemo(
     () => ({
       onThisDay,
+      commentsOnThisDay,
       friendsData,
       stories,
       videos,
       eventsData,
       registrationTimestamp: manifest?.profile.registrationTimestamp,
     }),
-    [onThisDay, friendsData, stories, videos, eventsData, manifest?.profile.registrationTimestamp]
+    [
+      onThisDay,
+      commentsOnThisDay,
+      friendsData,
+      stories,
+      videos,
+      eventsData,
+      manifest?.profile.registrationTimestamp,
+    ]
   );
 
   const activeDayKeys = useMemo(() => buildActiveMemoryDayKeys(sources), [sources]);
@@ -662,6 +733,9 @@ export default function MemoriesPage() {
     }
     if (dayMemories.counts.events > 0) {
       list.push({ value: 'events', label: `Events (${dayMemories.counts.events})` });
+    }
+    if (dayMemories.counts.comments > 0) {
+      list.push({ value: 'comments', label: `Comments (${dayMemories.counts.comments})` });
     }
     return list;
   }, [dayMemories.counts]);
