@@ -91,6 +91,7 @@ export interface MediaItem {
 export interface ArchivePost {
   id: string;
   timestamp: number;
+  updatedAt?: number;
   title: string;
   text: string;
   media: MediaItem[];
@@ -98,7 +99,7 @@ export interface ArchivePost {
   events: Array<{ name: string; startTimestamp: number; endTimestamp: number }>;
   links: Array<{ url: string; name: string }>;
   isMemory: boolean;
-  source: 'timeline' | 'other_timeline';
+  source: 'timeline' | 'other_timeline' | 'user';
 }
 
 export interface AlbumPhoto {

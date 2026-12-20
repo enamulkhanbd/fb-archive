@@ -11,6 +11,8 @@ import {
   Heart,
   MessageCircle,
   StickyNote,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
@@ -20,6 +22,7 @@ import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import type { ArchivePost, GroupPost, OwnPostComment } from '../types/archive';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
+import { deleteUserPost } from '../hooks/useUserPosts';
 import { formatFullDate, formatRelativeTime } from '../utils/format';
 import {
   findOwnCommentsForPost,
@@ -30,6 +33,7 @@ import {
   togglePostFavorite,
 } from '../utils/postInteractions';
 import Avatar from './Avatar';
+import { PostComposerModal } from './PostComposer';
 import type { LightboxItem } from './MediaLightbox';
 
 interface PostCardProps {
@@ -389,6 +393,36 @@ const styles = stylex.create({
     justifyContent: 'space-between',
     gap: '8px',
   },
+  ownerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    flexShrink: 0,
+  },
+  ownerIconBtn: {
+    width: '32px',
+    height: '32px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-background-muted'],
+    },
+    color: {
+      default: colorVars['--color-text-secondary'],
+      ':hover': colorVars['--color-text-primary'],
+    },
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+  },
+  confirmDeleteRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    flexShrink: 0,
+  },
 });
 
 export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
@@ -396,14 +430,18 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [favorited, setFavorited] = useState(() => isPostFavorited(post.id));
   const [savedNote, setSavedNote] = useState(() => getPostNote(post.id));
   const [noteDraft, setNoteDraft] = useState(() => getPostNote(post.id));
 
   const groupPost = isGroupPost(post);
+  const isUserPost = !groupPost && post.source === 'user';
 
   const { data: ownComments } = useArchiveData<OwnPostComment[]>(
-    !groupPost ? 'activity/own-comments.json' : null
+    !groupPost && !isUserPost ? 'activity/own-comments.json' : null
   );
 
   useEffect(() => {
@@ -454,6 +492,7 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   };
 
   return (
+    <>
     <Card padding={0} elevation="low" xstyle={styles.card}>
       <article>
         {/* Header */}
@@ -484,10 +523,65 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
                   <span>{formatRelativeTime(post.timestamp)}</span>
                 </>
               )}
+              {isUserPost && post.updatedAt && (
+                <>
+                  <span>·</span>
+                  <span title={`Edited ${formatFullDate(post.updatedAt)}`}>Edited</span>
+                </>
+              )}
               <span>·</span>
               <Globe size={12} />
             </div>
           </div>
+          {isUserPost && (
+            confirmDelete ? (
+              <div {...stylex.props(styles.confirmDeleteRow)}>
+                <Button
+                  label={deleting ? 'Deleting...' : 'Delete'}
+                  size="sm"
+                  variant="destructive"
+                  isDisabled={deleting}
+                  onClick={async () => {
+                    setDeleting(true);
+                    try {
+                      await deleteUserPost(post.id);
+                    } finally {
+                      setDeleting(false);
+                      setConfirmDelete(false);
+                    }
+                  }}
+                />
+                <Button
+                  label="Cancel"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                />
+              </div>
+            ) : (
+              <div {...stylex.props(styles.ownerActions)}>
+                <button
+                  type="button"
+                  aria-label="Edit post"
+                  title="Edit post"
+                  onClick={() => setEditOpen(true)}
+                  {...stylex.props(styles.ownerIconBtn)}
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete post"
+                  title="Delete post"
+                  onClick={() => setConfirmDelete(true)}
+                  {...stylex.props(styles.ownerIconBtn)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            )
+          )}
         </div>
 
         {/* Memory Banner */}
@@ -801,5 +895,13 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
         )}
       </article>
     </Card>
+    {isUserPost && (
+      <PostComposerModal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        editingPost={post as ArchivePost}
+      />
+    )}
+    </>
   );
 }

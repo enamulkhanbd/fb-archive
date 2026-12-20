@@ -17,11 +17,13 @@ import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
+import { useUserPosts } from '../hooks/useUserPosts';
 import { useTodayMemories } from '../hooks/useTodayMemories';
 import type { ArchivePost, ArchiveStory } from '../types/archive';
 import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
+import PostComposer from '../components/PostComposer';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
@@ -274,6 +276,7 @@ export default function HomePage() {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const { data: stories } = useArchiveData<ArchiveStory[]>('media/stories.json');
+  const { posts: userPosts } = useUserPosts();
   const { result: todayMemories, month: todayMonth, day: todayDay } = useTodayMemories();
 
   // Ordered list of years to stream based on active filter & sort
@@ -323,10 +326,19 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedYear, selectedMonth, onlyMedia, sortOrder, years.length]);
 
-  // Combine currently loaded years in target order and apply optional filters
+  // Combine currently loaded years + user-created posts and apply optional filters
   const filteredPosts = useMemo(() => {
     const activeYears = targetYears.filter(y => loadedYearOrder.includes(y));
     const combined: ArchivePost[] = [];
+
+    for (const p of userPosts) {
+      const d = new Date(p.timestamp * 1000);
+      const yr = String(d.getUTCFullYear());
+      if (selectedYear !== 'all' && yr !== selectedYear) continue;
+      if (selectedMonth > 0 && d.getUTCMonth() + 1 !== selectedMonth) continue;
+      if (onlyMedia && (!p.media || p.media.length === 0)) continue;
+      combined.push(p);
+    }
 
     for (const y of activeYears) {
       let batch = loadedByYear[y] || [];
@@ -336,14 +348,13 @@ export default function HomePage() {
       if (onlyMedia) {
         batch = batch.filter(p => p.media && p.media.length > 0);
       }
-      const sorted = [...batch].sort((a, b) =>
-        sortOrder === 'newest' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
-      );
-      combined.push(...sorted);
+      combined.push(...batch);
     }
 
-    return combined;
-  }, [targetYears, loadedYearOrder, loadedByYear, selectedMonth, onlyMedia, sortOrder]);
+    return combined.sort((a, b) =>
+      sortOrder === 'newest' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
+    );
+  }, [targetYears, loadedYearOrder, loadedByYear, userPosts, selectedMonth, selectedYear, onlyMedia, sortOrder]);
 
   const nextUnloadedYear = useMemo(
     () => targetYears.find(y => !loadedYearOrder.includes(y)) || null,
@@ -473,6 +484,9 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* Post Composer */}
+      <PostComposer />
 
       {/* On This Day Memory Card */}
       {!memoryBannerDismissed && todayMemories.counts.total > 0 && (

@@ -20,6 +20,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useArchiveData } from '../hooks/useArchiveData';
+import { useUserPosts } from '../hooks/useUserPosts';
 import type {
   ArchiveProfile,
   ArchivePost,
@@ -30,6 +31,7 @@ import type {
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
+import PostComposer from '../components/PostComposer';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton } from '../components/ui/Skeleton';
 
@@ -384,9 +386,24 @@ export default function ProfilePage() {
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
 
   const { data: profile } = useArchiveData<ArchiveProfile>('profile.json');
-  const activeYear = selectedYear || manifest?.years?.[0]?.year || '';
+  const { posts: userPosts } = useUserPosts();
+
+  const availableYears = useMemo(() => {
+    const yearSet = new Set((manifest?.years || []).map(y => y.year));
+    for (const p of userPosts) {
+      if (p.timestamp > 0) yearSet.add(String(new Date(p.timestamp * 1000).getUTCFullYear()));
+    }
+    return Array.from(yearSet).sort((a, b) => Number(b) - Number(a));
+  }, [manifest?.years, userPosts]);
+
+  const activeYear = selectedYear || availableYears[0] || '';
+  const hasArchiveYear = useMemo(
+    () => Boolean(manifest?.years?.some(y => y.year === activeYear)),
+    [manifest?.years, activeYear]
+  );
+
   const { data: yearPosts, loading: postsLoading } = useArchiveData<ArchivePost[]>(
-    tab === 'posts' && activeYear ? `posts/years/${activeYear}.json` : null
+    tab === 'posts' && activeYear && hasArchiveYear ? `posts/years/${activeYear}.json` : null
   );
   const { data: friendsData } = useArchiveData<FriendsData>(
     tab === 'posts' || tab === 'friends' ? 'friends/index.json' : null
@@ -397,6 +414,55 @@ export default function ProfilePage() {
   const { data: videos } = useArchiveData<ArchiveVideo[]>(
     tab === 'videos' ? 'media/videos.json' : null
   );
+
+  const mergedYearPosts = useMemo(() => {
+    const userForYear = userPosts.filter(
+      p => p.timestamp > 0 && String(new Date(p.timestamp * 1000).getUTCFullYear()) === activeYear
+    );
+    return [...userForYear, ...(yearPosts || [])].sort((a, b) => b.timestamp - a.timestamp);
+  }, [userPosts, yearPosts, activeYear]);
+
+  const mergedPhotosPage1 = useMemo<ArchivePhoto[]>(() => {
+    const userPhotos: ArchivePhoto[] = [];
+    for (const p of userPosts) {
+      for (const m of p.media || []) {
+        if (m.type === 'photo') {
+          userPhotos.push({
+            uri: m.uri,
+            timestamp: m.timestamp || p.timestamp,
+            description: m.description || p.text.slice(0, 120),
+            album: 'Your Posts',
+          });
+        }
+      }
+    }
+    const base = photosPage1 || [];
+    if (userPhotos.length === 0) return base;
+    const seen = new Set(userPhotos.map(p => p.uri));
+    return [...userPhotos, ...base.filter(p => !seen.has(p.uri))];
+  }, [userPosts, photosPage1]);
+
+  const mergedVideos = useMemo<ArchiveVideo[]>(() => {
+    const userVids: ArchiveVideo[] = [];
+    for (const p of userPosts) {
+      for (let i = 0; i < (p.media || []).length; i++) {
+        const m = p.media[i];
+        if (m.type === 'video') {
+          userVids.push({
+            id: `${p.id}-vid-${i}`,
+            uri: m.uri,
+            timestamp: m.timestamp || p.timestamp,
+            title: m.title || '',
+            description: m.description || p.text || '',
+          });
+        }
+      }
+    }
+    const base = videos || [];
+    if (userVids.length === 0) return base;
+    const seen = new Set(userVids.map(v => v.uri));
+    return [...userVids, ...base.filter(v => !seen.has(v.uri))];
+  }, [userPosts, videos]);
 
   const joinedDate = useMemo(() => {
     if (!profile?.registrationTimestamp) return '';
@@ -461,7 +527,7 @@ export default function ProfilePage() {
                 </Heading>
                 <Text size="sm" weight="semibold" color="secondary">
                   {formatCount(manifest?.counts.friends || 0)} friends ·{' '}
-                  {formatCount(manifest?.counts.posts || 0)} posts
+                  {formatCount((manifest?.counts.posts || 0) + userPosts.length)} posts
                 </Text>
                 {profile.bio && (
                   <Text size="sm" color="primary">
@@ -574,7 +640,7 @@ export default function ProfilePage() {
                   </button>
                 </div>
                 <div {...stylex.props(styles.photoPreviewGrid)}>
-                  {(photosPage1 || []).slice(0, 9).map((ph, idx) => (
+                  {mergedPhotosPage1.slice(0, 9).map((ph, idx) => (
                     <img
                       key={ph.uri}
                       src={ph.uri}
@@ -582,7 +648,7 @@ export default function ProfilePage() {
                       loading="lazy"
                       onClick={() =>
                         setLightbox({
-                          items: (photosPage1 || []).slice(0, 9).map(p => ({
+                          items: mergedPhotosPage1.slice(0, 9).map(p => ({
                             uri: p.uri,
                             type: 'photo',
                             caption: p.description,
@@ -627,32 +693,34 @@ export default function ProfilePage() {
             </div>
 
             <div>
+              <PostComposer />
+
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
                 <div data-hide-scrollbar="" {...stylex.props(styles.yearStrip)}>
                   <Text size="xsm" weight="semibold" color="secondary" style={{ flexShrink: 0, marginRight: '4px' }}>
                     Year:
                   </Text>
-                  {(manifest?.years || []).map(y => (
+                  {availableYears.map(yr => (
                     <button
-                      key={y.year}
+                      key={yr}
                       type="button"
                       onClick={() => {
-                        setSelectedYear(y.year);
+                        setSelectedYear(yr);
                         setVisiblePosts(15);
                       }}
-                      {...stylex.props(styles.pill, activeYear === y.year && styles.pillActive)}
+                      {...stylex.props(styles.pill, activeYear === yr && styles.pillActive)}
                     >
-                      {y.year}
+                      {yr}
                     </button>
                   ))}
                 </div>
               </Card>
 
-              {postsLoading ? (
+              {postsLoading && hasArchiveYear ? (
                 <PostSkeleton count={3} />
               ) : (
                 <>
-                  {(yearPosts || []).slice(0, visiblePosts).map(post => (
+                  {mergedYearPosts.slice(0, visiblePosts).map(post => (
                     <PostCard
                       key={post.id}
                       post={post}
@@ -660,12 +728,12 @@ export default function ProfilePage() {
                     />
                   ))}
 
-                  {yearPosts && visiblePosts < yearPosts.length && (
+                  {visiblePosts < mergedYearPosts.length && (
                     <div {...stylex.props(styles.centerWrap)}>
                       <Button
                         variant="primary"
                         size="lg"
-                        label={`Load More (${yearPosts.length - visiblePosts} remaining)`}
+                        label={`Load More (${mergedYearPosts.length - visiblePosts} remaining)`}
                         onClick={() => setVisiblePosts(v => v + 15)}
                       />
                     </div>
@@ -817,7 +885,7 @@ export default function ProfilePage() {
               </Link>
             </div>
             <div {...stylex.props(styles.photosFullGrid)}>
-              {(photosPage1 || []).slice(0, 40).map((ph, idx) => (
+              {mergedPhotosPage1.slice(0, 40).map((ph, idx) => (
                 <img
                   key={ph.uri}
                   src={ph.uri}
@@ -825,7 +893,7 @@ export default function ProfilePage() {
                   loading="lazy"
                   onClick={() =>
                     setLightbox({
-                      items: (photosPage1 || []).slice(0, 40).map(p => ({
+                      items: mergedPhotosPage1.slice(0, 40).map(p => ({
                         uri: p.uri,
                         type: 'photo',
                         caption: p.description,
@@ -844,7 +912,7 @@ export default function ProfilePage() {
 
         {tab === 'videos' && (
           <div {...stylex.props(styles.videosGrid)}>
-            {(videos || []).slice(0, 20).map(v => (
+            {mergedVideos.slice(0, 20).map(v => (
               <Card key={v.id} padding={0} elevation="low" style={{ overflow: 'hidden' }}>
                 <video src={v.uri} controls preload="metadata" {...stylex.props(styles.videoEl)} />
                 <div style={{ padding: '12px' }}>

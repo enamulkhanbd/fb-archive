@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, FolderOpen, Image as ImageIcon } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
@@ -7,6 +7,7 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData, fetchArchiveJson } from '../hooks/useArchiveData';
+import { useUserPosts } from '../hooks/useUserPosts';
 import type { ArchiveAlbum, ArchivePhoto } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
@@ -116,9 +117,33 @@ export default function PhotosPage() {
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
 
   const { data: photosIndex } = useArchiveData<{ total: number; totalPages: number }>('media/photos-index.json');
+  const { posts: userPosts } = useUserPosts();
   const { data: albums, loading: albumsLoading } = useArchiveData<ArchiveAlbum[]>(
     tab === 'albums' ? 'media/albums.json' : null
   );
+
+  const userPhotos = useMemo<ArchivePhoto[]>(() => {
+    const out: ArchivePhoto[] = [];
+    for (const p of userPosts) {
+      for (const m of p.media || []) {
+        if (m.type === 'photo') {
+          out.push({
+            uri: m.uri,
+            timestamp: m.timestamp || p.timestamp,
+            description: m.description || p.text.slice(0, 120),
+            album: 'Your Posts',
+          });
+        }
+      }
+    }
+    return out;
+  }, [userPosts]);
+
+  const mergedPhotos = useMemo(() => {
+    if (userPhotos.length === 0) return photos;
+    const seen = new Set(userPhotos.map(p => p.uri));
+    return [...userPhotos, ...photos.filter(p => !seen.has(p.uri))];
+  }, [userPhotos, photos]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +169,7 @@ export default function PhotosPage() {
         icon={<ImageIcon size={22} />}
         tone="green"
         title="Photos"
-        subtitle={`${formatCount(photosIndex?.total || 0)} photos across your archive`}
+        subtitle={`${formatCount((photosIndex?.total || 0) + userPhotos.length)} photos across your archive`}
         tabs={[
           { id: 'photos', label: 'Your Photos', icon: <ImageIcon size={16} /> },
           { id: 'albums', label: 'Albums', icon: <FolderOpen size={16} /> },
@@ -160,12 +185,12 @@ export default function PhotosPage() {
         <>
           <Card padding={3} elevation="low">
             <div {...stylex.props(styles.photoGrid)}>
-              {photos.map((ph, idx) => (
+              {mergedPhotos.map((ph, idx) => (
                 <div
                   key={`${ph.uri}-${idx}`}
                   onClick={() =>
                     setLightbox({
-                      items: photos.map(p => ({
+                      items: mergedPhotos.map(p => ({
                         uri: p.uri,
                         type: 'photo',
                         caption: p.description || p.album,
@@ -201,7 +226,9 @@ export default function PhotosPage() {
                 label={
                   loadingMore
                     ? 'Loading...'
-                    : `Load More Photos (${photos.length} / ${formatCount(photosIndex?.total || 0)})`
+                    : `Load More Photos (${mergedPhotos.length} / ${formatCount(
+                        (photosIndex?.total || 0) + userPhotos.length
+                      )})`
                 }
                 onClick={() => setPage(p => p + 1)}
               />

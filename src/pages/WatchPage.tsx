@@ -6,6 +6,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Text } from '@astryxdesign/core/Text';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
+import { useUserPosts } from '../hooks/useUserPosts';
 import { useAuth } from '../context/AuthContext';
 import type { ArchiveVideo } from '../types/archive';
 import { formatFullDate, formatCount } from '../utils/format';
@@ -87,17 +88,39 @@ const styles = stylex.create({
 export default function WatchPage() {
   const { manifest } = useAuth();
   const { data: videos, loading } = useArchiveData<ArchiveVideo[]>('media/videos.json');
+  const { posts: userPosts } = useUserPosts();
   const [query, setQuery] = useState('');
   const [visible, setVisible] = useState(PAGE_SIZE);
 
+  const mergedVideos = useMemo<ArchiveVideo[]>(() => {
+    const userVids: ArchiveVideo[] = [];
+    for (const p of userPosts) {
+      for (let i = 0; i < (p.media || []).length; i++) {
+        const m = p.media[i];
+        if (m.type === 'video') {
+          userVids.push({
+            id: `${p.id}-vid-${i}`,
+            uri: m.uri,
+            timestamp: m.timestamp || p.timestamp,
+            title: m.title || '',
+            description: m.description || p.text || '',
+          });
+        }
+      }
+    }
+    const base = videos || [];
+    if (userVids.length === 0) return base;
+    const seen = new Set(userVids.map(v => v.uri));
+    return [...userVids, ...base.filter(v => !seen.has(v.uri))];
+  }, [userPosts, videos]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = videos || [];
-    if (!q) return list;
-    return list.filter(
+    if (!q) return mergedVideos;
+    return mergedVideos.filter(
       v => v.description.toLowerCase().includes(q) || v.title.toLowerCase().includes(q)
     );
-  }, [videos, query]);
+  }, [mergedVideos, query]);
 
   return (
     <div {...stylex.props(styles.shell)}>
@@ -105,7 +128,7 @@ export default function WatchPage() {
         icon={<Tv size={22} />}
         tone="cyan"
         title="Video"
-        subtitle={`${formatCount(videos?.length || 0)} videos in your archive`}
+        subtitle={`${formatCount(mergedVideos.length)} videos in your archive`}
         actions={
           <div {...stylex.props(styles.searchWrap)}>
             <span {...stylex.props(styles.searchIcon)}>
