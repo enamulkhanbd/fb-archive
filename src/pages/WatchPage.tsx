@@ -74,9 +74,13 @@ const styles = stylex.create({
   },
   videoEl: {
     width: '100%',
-    maxHeight: '540px',
+    maxHeight: {
+      default: '78dvh',
+      '@media (min-width: 768px)': '540px',
+    },
     display: 'block',
     marginInline: 'auto',
+    backgroundColor: '#000000',
   },
   centerWrap: {
     display: 'flex',

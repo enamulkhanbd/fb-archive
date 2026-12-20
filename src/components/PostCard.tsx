@@ -13,6 +13,7 @@ import {
   StickyNote,
   Pencil,
   Trash2,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
@@ -34,6 +35,8 @@ import {
 } from '../utils/postInteractions';
 import Avatar from './Avatar';
 import { PostComposerModal } from './PostComposer';
+import BottomSheet from './ui/BottomSheet';
+import { useToast } from './ui/Toast';
 import type { LightboxItem } from './MediaLightbox';
 
 interface PostCardProps {
@@ -423,13 +426,38 @@ const styles = stylex.create({
     gap: '6px',
     flexShrink: 0,
   },
+  sheetActionRow: {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    paddingBlock: '12px',
+    paddingInline: '12px',
+    borderRadius: radiusVars['--radius-element'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-background-muted'],
+    },
+    color: colorVars['--color-text-primary'],
+    fontSize: '15px',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+    textAlign: 'left',
+  },
+  sheetActionDanger: {
+    color: colorVars['--color-text-red'],
+  },
 });
 
 export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   const { manifest } = useAuth();
+  const { showToast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -482,13 +510,17 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   };
 
   const handleToggleFavorite = () => {
-    setFavorited(togglePostFavorite(post.id));
+    const next = togglePostFavorite(post.id);
+    setFavorited(next);
+    showToast(next ? 'Saved to favorites.' : 'Removed from favorites.');
   };
 
   const handleSaveNote = () => {
     savePostNote(post.id, noteDraft);
-    setSavedNote(noteDraft.trim());
+    const trimmed = noteDraft.trim();
+    setSavedNote(trimmed);
     setNoteOpen(false);
+    showToast(trimmed ? 'Note saved.' : 'Note removed.');
   };
 
   return (
@@ -533,55 +565,20 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
               <Globe size={12} />
             </div>
           </div>
-          {isUserPost && (
-            confirmDelete ? (
-              <div {...stylex.props(styles.confirmDeleteRow)}>
-                <Button
-                  label={deleting ? 'Deleting...' : 'Delete'}
-                  size="sm"
-                  variant="destructive"
-                  isDisabled={deleting}
-                  onClick={async () => {
-                    setDeleting(true);
-                    try {
-                      await deleteUserPost(post.id);
-                    } finally {
-                      setDeleting(false);
-                      setConfirmDelete(false);
-                    }
-                  }}
-                />
-                <Button
-                  label="Cancel"
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={deleting}
-                  onClick={() => setConfirmDelete(false)}
-                />
-              </div>
-            ) : (
-              <div {...stylex.props(styles.ownerActions)}>
-                <button
-                  type="button"
-                  aria-label="Edit post"
-                  title="Edit post"
-                  onClick={() => setEditOpen(true)}
-                  {...stylex.props(styles.ownerIconBtn)}
-                >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Delete post"
-                  title="Delete post"
-                  onClick={() => setConfirmDelete(true)}
-                  {...stylex.props(styles.ownerIconBtn)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            )
-          )}
+          <div {...stylex.props(styles.ownerActions)}>
+            <button
+              type="button"
+              aria-label="More options"
+              title="More options"
+              onClick={() => {
+                setConfirmDelete(false);
+                setMenuOpen(true);
+              }}
+              {...stylex.props(styles.ownerIconBtn)}
+            >
+              <MoreHorizontal size={20} />
+            </button>
+          </div>
         </div>
 
         {/* Memory Banner */}
@@ -895,6 +892,94 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
         )}
       </article>
     </Card>
+    <BottomSheet
+      isOpen={menuOpen}
+      onClose={() => {
+        if (!deleting) {
+          setMenuOpen(false);
+          setConfirmDelete(false);
+        }
+      }}
+      title="Post options"
+    >
+      <button
+        type="button"
+        onClick={() => {
+          handleToggleFavorite();
+          setMenuOpen(false);
+        }}
+        {...stylex.props(styles.sheetActionRow)}
+      >
+        <Heart size={18} fill={favorited ? 'currentColor' : 'none'} />
+        <span>{favorited ? 'Remove from favorites' : 'Save to favorites'}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setNoteDraft(savedNote);
+          setNoteOpen(true);
+          setMenuOpen(false);
+        }}
+        {...stylex.props(styles.sheetActionRow)}
+      >
+        <StickyNote size={18} />
+        <span>{savedNote ? 'Edit personal note' : 'Add personal note'}</span>
+      </button>
+      {isUserPost && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              setEditOpen(true);
+            }}
+            {...stylex.props(styles.sheetActionRow)}
+          >
+            <Pencil size={18} />
+            <span>Edit post</span>
+          </button>
+          {confirmDelete ? (
+            <div {...stylex.props(styles.confirmDeleteRow)} style={{ paddingTop: '6px' }}>
+              <Button
+                label={deleting ? 'Deleting...' : 'Confirm delete'}
+                size="sm"
+                variant="destructive"
+                isDisabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await deleteUserPost(post.id);
+                    setMenuOpen(false);
+                    showToast('Post deleted.');
+                  } catch {
+                    showToast('Could not delete post.');
+                  } finally {
+                    setDeleting(false);
+                    setConfirmDelete(false);
+                  }
+                }}
+              />
+              <Button
+                label="Cancel"
+                size="sm"
+                variant="secondary"
+                isDisabled={deleting}
+                onClick={() => setConfirmDelete(false)}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              {...stylex.props(styles.sheetActionRow, styles.sheetActionDanger)}
+            >
+              <Trash2 size={18} />
+              <span>Delete post</span>
+            </button>
+          )}
+        </>
+      )}
+    </BottomSheet>
     {isUserPost && (
       <PostComposerModal
         isOpen={editOpen}

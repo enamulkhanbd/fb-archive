@@ -21,6 +21,8 @@ import {
   ChevronDown,
   Download,
   Sparkles,
+  User,
+  Menu,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
@@ -32,6 +34,7 @@ import { useArchiveData } from '../../hooks/useArchiveData';
 import type { ArchiveNotification } from '../../types/archive';
 import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
+import BottomSheet from '../ui/BottomSheet';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -500,6 +503,7 @@ export default function TopNav() {
 
   const [query, setQuery] = useState('');
   const [openMenu, setOpenMenu] = useState<'none' | 'notifications' | 'profile'>('none');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -830,9 +834,15 @@ export default function TopNav() {
         </div>
       </header>
 
-      {/* Mobile Bottom Nav */}
+      {/* Mobile Bottom Nav (iOS Facebook 6-tab bar) */}
       <nav {...stylex.props(styles.mobileBottomNav)} aria-label="Mobile Navigation">
-        {centerTabs.map(tab => {
+        {[
+          { to: '/', label: 'Home', icon: Home, end: true },
+          { to: '/watch', label: 'Video', icon: Tv, end: false },
+          { to: '/friends', label: 'Friends', icon: UserCheck, end: false },
+          { to: '/profile', label: 'Profile', icon: User, end: false },
+          { to: '/activity', label: 'Activity', icon: Bell, end: false },
+        ].map(tab => {
           const Icon = tab.icon;
           return (
             <NavLink key={tab.to} to={tab.to} end={tab.end} style={{ flex: 1, textDecoration: 'none' }}>
@@ -845,7 +855,126 @@ export default function TopNav() {
             </NavLink>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          style={{ flex: 1, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}
+        >
+          <span {...stylex.props(styles.mobileTab, mobileMenuOpen && styles.mobileTabActive)}>
+            <Menu size={20} strokeWidth={mobileMenuOpen ? 2.4 : 1.9} />
+            <span>Menu</span>
+          </span>
+        </button>
       </nav>
+
+      {/* Mobile Menu Bottom Sheet */}
+      <BottomSheet
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title="Menu"
+      >
+        <Link
+          to="/profile"
+          onClick={() => setMobileMenuOpen(false)}
+          {...stylex.props(styles.profileCardLink)}
+        >
+          <Avatar src={userAvatar} name={userName} size="md" />
+          <div {...stylex.props(styles.colMin)}>
+            <Text size="base" weight="bold" color="primary" maxLines={1}>
+              {userName}
+            </Text>
+            <Text size="xsm" color="secondary">
+              See your profile
+            </Text>
+          </div>
+        </Link>
+
+        {[
+          { to: '/groups', label: 'Groups', icon: Users },
+          { to: '/pages', label: 'Pages', icon: Flag },
+          { to: '/memories', label: 'Memories', icon: Clock },
+          { to: '/photos', label: 'Photos & Albums', icon: ImageIcon },
+          { to: '/stories', label: 'Stories Archive', icon: Sparkles },
+          { to: '/saved', label: 'Saved', icon: Bookmark },
+          { to: '/events', label: 'Events', icon: Calendar },
+          { to: '/activity', label: 'Activity Log', icon: Activity },
+        ].map(item => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={() => setMobileMenuOpen(false)}
+              {...stylex.props(styles.menuRowBtn)}
+            >
+              <span {...stylex.props(styles.menuIconBadge)}>
+                <Icon size={18} />
+              </span>
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        <div {...stylex.props(styles.themeBox)}>
+          <div {...stylex.props(styles.themeLabelRow)}>
+            <Moon size={16} />
+            <Text size="sm" weight="semibold" color="primary">
+              Display &amp; Accessibility
+            </Text>
+          </div>
+          <div {...stylex.props(styles.themeSegRow)} role="radiogroup" aria-label="Theme mode">
+            {themeModes.map(m => {
+              const Icon = m.icon;
+              const active = theme === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setTheme(m.id)}
+                  {...stylex.props(styles.themeSegBtn, active && styles.themeSegBtnActive)}
+                >
+                  <Icon size={14} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {installPrompt && (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              void handleInstallPwa();
+            }}
+            {...stylex.props(styles.pwaBtn)}
+          >
+            <span {...stylex.props(styles.pwaIconBadge)}>
+              <Download size={18} />
+            </span>
+            <span>Install App (PWA)</span>
+          </button>
+        )}
+
+        {authEnabled && (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              logout();
+            }}
+            {...stylex.props(styles.menuRowBtn)}
+          >
+            <span {...stylex.props(styles.menuIconBadge)}>
+              <LogOut size={18} />
+            </span>
+            <span>Log Out</span>
+          </button>
+        )}
+      </BottomSheet>
     </>
   );
 }

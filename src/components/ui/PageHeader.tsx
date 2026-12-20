@@ -3,8 +3,8 @@ import * as stylex from '@stylexjs/stylex';
 import { Card } from '@astryxdesign/core/Card';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { Badge } from '@astryxdesign/core/Badge';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
+import PillTabs from './PillTabs';
 
 export interface TabOption<T extends string = string> {
   id: T;
@@ -204,30 +204,20 @@ export default function PageHeader<T extends string = string>({
       </div>
 
       {tabs && tabs.length > 0 && onTabChange && (
-        <div data-hide-scrollbar="" {...stylex.props(styles.tabStrip)} role="tablist">
-          {tabs.map(t => {
-            const isActive = t.id === activeTab;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => onTabChange(t.id)}
-                {...stylex.props(styles.tabBtn, isActive && styles.tabBtnActive)}
-              >
-                {t.icon}
-                <span>{t.label}</span>
-                {t.count !== undefined && (
-                  <Badge
-                    variant={isActive ? 'blue' : 'neutral'}
-                    label={String(t.count)}
-                  />
-                )}
-                {isActive && <span {...stylex.props(styles.tabIndicator)} />}
-              </button>
-            );
-          })}
+        <div
+          style={{
+            borderTopWidth: '1px',
+            borderTopStyle: 'solid',
+            borderTopColor: 'var(--color-border)',
+            padding: '8px 16px 10px',
+          }}
+        >
+          <PillTabs
+            items={tabs}
+            activeId={activeTab ?? tabs[0].id}
+            onChange={onTabChange}
+            ariaLabel={`${title} tabs`}
+          />
         </div>
       )}
     </Card>

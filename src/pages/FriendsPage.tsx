@@ -12,7 +12,7 @@ import Avatar from '../components/Avatar';
 import PageHeader from '../components/ui/PageHeader';
 import { GridSkeleton, EmptyState } from '../components/ui/Skeleton';
 
-type FriendsTab = 'friends' | 'followers' | 'following' | 'received' | 'sent' | 'removed';
+type FriendsTab = 'friends' | 'followers' | 'following' | 'received' | 'sent' | 'rejected' | 'removed';
 const PAGE_SIZE = 60;
 
 const styles = stylex.create({
@@ -83,6 +83,7 @@ export default function FriendsPage() {
     { id: 'following' as const, label: 'Following', count: formatCount(data?.following.length || 0) },
     { id: 'received' as const, label: 'Received', count: formatCount(data?.receivedRequests.length || 0) },
     { id: 'sent' as const, label: 'Sent', count: formatCount(data?.sentRequests.length || 0) },
+    { id: 'rejected' as const, label: 'Rejected', count: formatCount(data?.rejectedRequests.length || 0) },
     { id: 'removed' as const, label: 'Removed', count: formatCount(data?.removedFriends.length || 0) },
   ];
 
@@ -99,6 +100,8 @@ export default function FriendsPage() {
         ? data.receivedRequests
         : tab === 'sent'
         ? data.sentRequests
+        : tab === 'rejected'
+        ? data.rejectedRequests
         : data.removedFriends;
 
     const q = query.trim().toLowerCase();

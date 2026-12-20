@@ -13,6 +13,7 @@ import type { GroupDetail } from '../types/archive';
 import { formatFullDate, formatShortDate, getAvatarGradient } from '../utils/format';
 import PostCard from '../components/PostCard';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
+import PillTabs from '../components/ui/PillTabs';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
 const styles = stylex.create({
@@ -235,29 +236,16 @@ export default function GroupDetailPage() {
               <span>{group.comments.length} comments</span>
             </div>
 
-            <div {...stylex.props(styles.tabRow)} role="tablist">
-              {([
-                { id: 'posts', label: 'Discussion', count: group.posts.length, icon: FileText },
-                { id: 'comments', label: 'Your Comments', count: group.comments.length, icon: MessageSquare },
-              ] as const).map(t => {
-                const Icon = t.icon;
-                const isActive = tab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setTab(t.id)}
-                    {...stylex.props(styles.tabBtn, isActive && styles.tabBtnActive)}
-                  >
-                    <Icon size={16} />
-                    <span>{t.label}</span>
-                    <Badge variant={isActive ? 'blue' : 'neutral'} label={String(t.count)} />
-                    {isActive && <span {...stylex.props(styles.tabBar)} />}
-                  </button>
-                );
-              })}
+            <div style={{ paddingTop: '6px', paddingBottom: '10px' }}>
+              <PillTabs
+                items={[
+                  { id: 'posts', label: 'Discussion', count: group.posts.length, icon: <FileText size={15} /> },
+                  { id: 'comments', label: 'Your Comments', count: group.comments.length, icon: <MessageSquare size={15} /> },
+                ]}
+                activeId={tab}
+                onChange={setTab}
+                ariaLabel="Group sections"
+              />
             </div>
           </div>
         </div>

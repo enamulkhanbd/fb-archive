@@ -24,6 +24,7 @@ import { formatMonthName, formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
 import PostComposer from '../components/PostComposer';
+import BottomSheet from '../components/ui/BottomSheet';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
 
@@ -532,7 +533,7 @@ export default function HomePage() {
         </Card>
       )}
 
-      {/* Optional Facebook-style Posts Header & Collapsible Filters */}
+      {/* Optional Facebook-style Posts Header & BottomSheet Filters */}
       <Card padding={3} elevation="low" xstyle={styles.filterBarCard}>
         <div {...stylex.props(styles.filterTopBar)}>
           <div {...stylex.props(styles.filterTitleGroup)}>
@@ -565,88 +566,111 @@ export default function HomePage() {
             )}
             <Button
               size="sm"
-              variant={filtersOpen || hasActiveFilter ? 'primary' : 'secondary'}
+              variant={hasActiveFilter ? 'primary' : 'secondary'}
               icon={<SlidersHorizontal size={14} />}
               label="Filters"
-              onClick={() => setFiltersOpen(o => !o)}
+              onClick={() => setFiltersOpen(true)}
+            />
+          </div>
+        </div>
+      </Card>
+
+      <BottomSheet
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filters"
+        footer={
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+            {hasActiveFilter && (
+              <Button size="sm" variant="ghost" label="Clear all" onClick={clearFilters} />
+            )}
+            <Button
+              size="sm"
+              variant="primary"
+              label="Done"
+              onClick={() => setFiltersOpen(false)}
+            />
+          </div>
+        }
+      >
+        <div {...stylex.props(styles.filterRowControls)}>
+          <Text size="xsm" weight="semibold" color="secondary">
+            Sort &amp; Media
+          </Text>
+          <div {...stylex.props(styles.filterActions)}>
+            <Button
+              size="sm"
+              variant={onlyMedia ? 'primary' : 'secondary'}
+              icon={<ImageIcon size={14} />}
+              label="With Media"
+              onClick={() => setOnlyMedia(m => !m)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<ArrowUpDown size={14} />}
+              label={sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
+              onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
             />
           </div>
         </div>
 
-        {filtersOpen && (
-          <div {...stylex.props(styles.filterDrawer)}>
-            <div {...stylex.props(styles.filterRowControls)}>
-              <Text size="xsm" weight="semibold" color="secondary">
-                Filter by year or media (optional)
-              </Text>
-              <div {...stylex.props(styles.filterActions)}>
-                <Button
-                  size="sm"
-                  variant={onlyMedia ? 'primary' : 'secondary'}
-                  icon={<ImageIcon size={14} />}
-                  label="With Media"
-                  onClick={() => setOnlyMedia(m => !m)}
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={<ArrowUpDown size={14} />}
-                  label={sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
-                  onClick={() => setSortOrder(s => (s === 'newest' ? 'oldest' : 'newest'))}
-                />
-              </div>
-            </div>
+        <Text size="xsm" weight="semibold" color="secondary">
+          Year
+        </Text>
+        <div data-hide-scrollbar="" {...stylex.props(styles.pillRow)}>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedYear('all');
+              setSelectedMonth(0);
+            }}
+            {...stylex.props(styles.pill, selectedYear === 'all' && styles.pillActive)}
+          >
+            All Years
+          </button>
+          {years.map(y => (
+            <button
+              key={y.year}
+              type="button"
+              onClick={() => {
+                setSelectedYear(y.year);
+                setSelectedMonth(0);
+              }}
+              {...stylex.props(styles.pill, selectedYear === y.year && styles.pillActive)}
+            >
+              {y.year} <span style={{ opacity: 0.75 }}>({y.count})</span>
+            </button>
+          ))}
+        </div>
 
-            <div data-hide-scrollbar="" {...stylex.props(styles.pillRow)}>
+        {selectedYear !== 'all' && currentYearMeta && currentYearMeta.months.length > 1 && (
+          <>
+            <Text size="xsm" weight="semibold" color="secondary">
+              Month
+            </Text>
+            <div data-hide-scrollbar="" {...stylex.props(styles.monthRow)}>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedYear('all');
-                  setSelectedMonth(0);
-                }}
-                {...stylex.props(styles.pill, selectedYear === 'all' && styles.pillActive)}
+                onClick={() => setSelectedMonth(0)}
+                {...stylex.props(styles.pill, selectedMonth === 0 && styles.pillActive)}
               >
-                All Years
+                All Months
               </button>
-              {years.map(y => (
+              {currentYearMeta.months.map(m => (
                 <button
-                  key={y.year}
+                  key={m}
                   type="button"
-                  onClick={() => {
-                    setSelectedYear(y.year);
-                    setSelectedMonth(0);
-                  }}
-                  {...stylex.props(styles.pill, selectedYear === y.year && styles.pillActive)}
+                  onClick={() => setSelectedMonth(m)}
+                  {...stylex.props(styles.pill, selectedMonth === m && styles.pillActive)}
                 >
-                  {y.year} <span style={{ opacity: 0.75 }}>({y.count})</span>
+                  {formatMonthName(m)}
                 </button>
               ))}
             </div>
-
-            {selectedYear !== 'all' && currentYearMeta && currentYearMeta.months.length > 1 && (
-              <div data-hide-scrollbar="" {...stylex.props(styles.monthRow)}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMonth(0)}
-                  {...stylex.props(styles.pill, selectedMonth === 0 && styles.pillActive)}
-                >
-                  All Months
-                </button>
-                {currentYearMeta.months.map(m => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSelectedMonth(m)}
-                    {...stylex.props(styles.pill, selectedMonth === m && styles.pillActive)}
-                  >
-                    {formatMonthName(m)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          </>
         )}
-      </Card>
+      </BottomSheet>
 
       {/* Infinite-Scrolling News Feed */}
       {initialLoading ? (

@@ -8,6 +8,7 @@ import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/toke
 import type { ArchivePost, MediaItem } from '../types/archive';
 import { useAuth } from '../context/AuthContext';
 import { createUserPost, updateUserPost, uploadUserMedia } from '../hooks/useUserPosts';
+import { useToast } from './ui/Toast';
 import Avatar from './Avatar';
 
 interface PendingMediaItem {
@@ -86,40 +87,63 @@ const styles = stylex.create({
   backdrop: {
     position: 'fixed',
     inset: 0,
-    zIndex: 1000,
+    zIndex: 1100,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
     display: 'flex',
-    alignItems: 'center',
+    alignItems: {
+      default: 'stretch',
+      '@media (min-width: 768px)': 'center',
+    },
     justifyContent: 'center',
-    padding: '16px',
+    padding: {
+      default: 0,
+      '@media (min-width: 768px)': '16px',
+    },
   },
   modal: {
     width: '100%',
-    maxWidth: '520px',
-    maxHeight: '90vh',
+    maxWidth: {
+      default: '100%',
+      '@media (min-width: 768px)': '520px',
+    },
+    height: {
+      default: '100dvh',
+      '@media (min-width: 768px)': 'auto',
+    },
+    maxHeight: {
+      default: '100dvh',
+      '@media (min-width: 768px)': '90vh',
+    },
     display: 'flex',
     flexDirection: 'column',
-    borderRadius: radiusVars['--radius-page'],
+    borderRadius: {
+      default: 0,
+      '@media (min-width: 768px)': radiusVars['--radius-page'],
+    },
     backgroundColor: colorVars['--color-background-surface'],
     boxShadow: shadowVars['--shadow-high'],
+    paddingTop: {
+      default: 'env(safe-area-inset-top)',
+      '@media (min-width: 768px)': 0,
+    },
+    paddingBottom: {
+      default: 'env(safe-area-inset-bottom)',
+      '@media (min-width: 768px)': 0,
+    },
     overflow: 'hidden',
   },
   modalHeader: {
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingBlock: '14px',
-    paddingInline: '48px',
+    justifyContent: 'space-between',
+    paddingBlock: '12px',
+    paddingInline: '12px',
     borderBottomWidth: '1px',
     borderBottomStyle: 'solid',
     borderBottomColor: colorVars['--color-border'],
   },
   closeBtn: {
-    position: 'absolute',
-    right: '12px',
-    top: '50%',
-    transform: 'translateY(-50%)',
     width: '34px',
     height: '34px',
     borderRadius: radiusVars['--radius-full'],
@@ -136,6 +160,7 @@ const styles = stylex.create({
     },
   },
   modalBody: {
+    flex: 1,
     padding: '16px',
     overflowY: 'auto',
     display: 'flex',
@@ -323,6 +348,7 @@ export function PostComposerModal({
   autoPickMedia = false,
 }: PostComposerModalProps) {
   const { manifest } = useAuth();
+  const { showToast } = useToast();
   const [text, setText] = useState('');
   const [items, setItems] = useState<PendingMediaItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -483,8 +509,10 @@ export function PostComposerModal({
 
       if (editingPost) {
         await updateUserPost(editingPost.id, { text: text.trim(), media: uploadedMedia });
+        showToast('Post updated.');
       } else {
         await createUserPost({ text: text.trim(), media: uploadedMedia });
+        showToast('Post published.');
       }
 
       onClose();
@@ -506,9 +534,6 @@ export function PostComposerModal({
     >
       <div {...stylex.props(styles.modal)}>
         <div {...stylex.props(styles.modalHeader)}>
-          <Text size="lg" weight="bold" color="primary">
-            {editingPost ? 'Edit post' : 'Create post'}
-          </Text>
           <button
             type="button"
             aria-label="Close"
@@ -518,6 +543,24 @@ export function PostComposerModal({
           >
             <X size={18} />
           </button>
+          <Text size="lg" weight="bold" color="primary">
+            {editingPost ? 'Edit post' : 'Create post'}
+          </Text>
+          <Button
+            label={
+              submitting
+                ? editingPost
+                  ? 'Saving...'
+                  : 'Posting...'
+                : editingPost
+                ? 'Save'
+                : 'Post'
+            }
+            size="sm"
+            variant="primary"
+            isDisabled={!canSubmit}
+            onClick={handleSubmit}
+          />
         </div>
 
         <div {...stylex.props(styles.modalBody)}>

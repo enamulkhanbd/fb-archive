@@ -34,6 +34,8 @@ import PostCard from '../components/PostCard';
 import PostComposer from '../components/PostComposer';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton } from '../components/ui/Skeleton';
+import PillTabs from '../components/ui/PillTabs';
+import BottomSheet from '../components/ui/BottomSheet';
 
 type ProfileTab = 'posts' | 'about' | 'friends' | 'photos' | 'videos';
 
@@ -383,6 +385,7 @@ export default function ProfilePage() {
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [selectedYear, setSelectedYear] = useState<string>(manifest?.years?.[0]?.year || '');
   const [visiblePosts, setVisiblePosts] = useState(15);
+  const [yearSheetOpen, setYearSheetOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
 
   const { data: profile } = useArchiveData<ArchiveProfile>('profile.json');
@@ -430,7 +433,7 @@ export default function ProfilePage() {
           userPhotos.push({
             uri: m.uri,
             timestamp: m.timestamp || p.timestamp,
-            description: m.description || p.text.slice(0, 120),
+            description: m.description || (p.text || '').slice(0, 120),
             album: 'Your Posts',
           });
         }
@@ -537,26 +540,19 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div data-hide-scrollbar="" {...stylex.props(styles.tabRow)} role="tablist">
-              {([
-                { id: 'posts', label: 'Posts' },
-                { id: 'about', label: 'About' },
-                { id: 'friends', label: 'Friends' },
-                { id: 'photos', label: 'Photos' },
-                { id: 'videos', label: 'Videos' },
-              ] as const).map(t => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  {...stylex.props(styles.tabBtn, tab === t.id && styles.tabBtnActive)}
-                >
-                  {t.label}
-                  {tab === t.id && <span {...stylex.props(styles.tabBar)} />}
-                </button>
-              ))}
+            <div style={{ paddingBlock: '8px' }}>
+              <PillTabs
+                items={[
+                  { id: 'posts', label: 'Posts' },
+                  { id: 'about', label: 'About' },
+                  { id: 'friends', label: 'Friends' },
+                  { id: 'photos', label: 'Photos' },
+                  { id: 'videos', label: 'Videos' },
+                ]}
+                activeId={tab}
+                onChange={setTab}
+                ariaLabel="Profile sections"
+              />
             </div>
           </div>
         </div>
@@ -696,10 +692,25 @@ export default function ProfilePage() {
               <PostComposer />
 
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
-                <div data-hide-scrollbar="" {...stylex.props(styles.yearStrip)}>
-                  <Text size="xsm" weight="semibold" color="secondary" style={{ flexShrink: 0, marginRight: '4px' }}>
-                    Year:
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <Text size="base" weight="bold" color="primary">
+                    {activeYear ? `Posts · ${activeYear}` : 'All posts'}
                   </Text>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    label="Filters"
+                    onClick={() => setYearSheetOpen(true)}
+                  />
+                </div>
+              </Card>
+
+              <BottomSheet
+                isOpen={yearSheetOpen}
+                onClose={() => setYearSheetOpen(false)}
+                title="Filter posts by year"
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   {availableYears.map(yr => (
                     <button
                       key={yr}
@@ -707,6 +718,7 @@ export default function ProfilePage() {
                       onClick={() => {
                         setSelectedYear(yr);
                         setVisiblePosts(15);
+                        setYearSheetOpen(false);
                       }}
                       {...stylex.props(styles.pill, activeYear === yr && styles.pillActive)}
                     >
@@ -714,7 +726,7 @@ export default function ProfilePage() {
                     </button>
                   ))}
                 </div>
-              </Card>
+              </BottomSheet>
 
               {postsLoading && hasArchiveYear ? (
                 <PostSkeleton count={3} />
@@ -795,6 +807,15 @@ export default function ProfilePage() {
                       </p>
                     )}
                     {profile.gender && <p style={{ margin: 0 }}><strong>Gender:</strong> {profile.gender}</p>}
+                    {profile.otherNames.length > 1 && (
+                      <p style={{ margin: 0 }}><strong>Other Names:</strong> {profile.otherNames.join(', ')}</p>
+                    )}
+                    {profile.placesLived.length > 0 && (
+                      <p style={{ margin: 0 }}>
+                        <strong>Places Lived:</strong>{' '}
+                        {profile.placesLived.map(p => p.place).filter(Boolean).join(', ')}
+                      </p>
+                    )}
                     {profile.languages.length > 0 && (
                       <p style={{ margin: 0 }}><strong>Languages:</strong> {profile.languages.join(', ')}</p>
                     )}
@@ -839,6 +860,30 @@ export default function ProfilePage() {
                 <div {...stylex.props(styles.chipWrapScroll)}>
                   {profile.moviesAndTv.map((m, i) => (
                     <span key={i} {...stylex.props(styles.chip)}>{m.name}</span>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {profile.profileUpdates && profile.profileUpdates.length > 0 && (
+              <Card padding={5} elevation="low">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                  <Clock size={18} color="var(--color-accent)" />
+                  <Heading level={2} weight="bold">
+                    Profile Updates ({profile.profileUpdates.length})
+                  </Heading>
+                </div>
+                <div {...stylex.props(styles.introList)}>
+                  {profile.profileUpdates.slice(0, 30).map((u, i) => (
+                    <div key={i} {...stylex.props(styles.aboutItem)}>
+                      <Text size="sm" weight="semibold" color="primary">{u.title || 'Profile update'}</Text>
+                      {u.attachments.length > 0 && (
+                        <Text size="xsm" color="secondary">{u.attachments.join(' · ')}</Text>
+                      )}
+                      {u.timestamp > 0 && (
+                        <Text size="2xs" color="secondary">{formatShortDate(u.timestamp)}</Text>
+                      )}
+                    </div>
                   ))}
                 </div>
               </Card>

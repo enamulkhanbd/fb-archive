@@ -22,17 +22,22 @@ const styles = stylex.create({
   photoGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: 'repeat(2, 1fr)',
-      '@media (min-width: 640px)': 'repeat(3, 1fr)',
+      default: 'repeat(3, 1fr)',
       '@media (min-width: 768px)': 'repeat(4, 1fr)',
       '@media (min-width: 1024px)': 'repeat(5, 1fr)',
     },
-    gap: '6px',
+    gap: {
+      default: '2px',
+      '@media (min-width: 768px)': '6px',
+    },
   },
   photoTile: {
     position: 'relative',
     aspectRatio: '1 / 1',
-    borderRadius: radiusVars['--radius-element'],
+    borderRadius: {
+      default: '2px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
     overflow: 'hidden',
     backgroundColor: 'rgba(0, 0, 0, 0.12)',
     cursor: 'pointer',
