@@ -7,7 +7,7 @@ import stylex from '@stylexjs/unplugin';
 const DATA_ROOT = path.resolve(process.cwd(), '.archive-dist', 'data');
 const MEDIA_ROOT = path.resolve(process.cwd(), 'Accounts-Center');
 const HAS_LOCAL_ARCHIVE = fs.existsSync(DATA_ROOT) && fs.existsSync(MEDIA_ROOT);
-const REMOTE_R2_ORIGIN = process.env.VITE_R2_ORIGIN || 'https://fb.enamulkhan.com';
+const REMOTE_R2_ORIGIN = process.env.VITE_R2_ORIGIN || 'https://fb-archive.enamulkhanbd.workers.dev';
 
 function guessContentType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
