@@ -1,42 +1,123 @@
-import { useState, useMemo, type FormEvent } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useState, useMemo, useEffect, type FormEvent, type ReactNode } from 'react';
+import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
-import { Search, Users, FileText, UserCheck, MessageCircle, Flag } from 'lucide-react';
+import {
+  ArrowLeft,
+  Search,
+  X,
+  Clock,
+  Users,
+  FileText,
+  UserCheck,
+  MessageCircle,
+  Flag,
+} from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
-import { Button } from '@astryxdesign/core/Button';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
+import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useArchiveData } from '../hooks/useArchiveData';
 import type { SearchIndex } from '../types/archive';
-import { formatShortDate, formatDateMs, formatCount } from '../utils/format';
+import { formatShortDate, formatDateMs } from '../utils/format';
 import Avatar from '../components/Avatar';
-import { PostSkeleton, EmptyState } from '../components/ui/Skeleton';
+import { PostSkeleton } from '../components/ui/Skeleton';
 
 type SearchTab = 'all' | 'posts' | 'groupPosts' | 'groups' | 'friends' | 'threads' | 'pages';
 
+const RECENT_KEY = 'fb-archive:recent-searches:v1';
+const MAX_RECENT = 8;
+
+function loadRecent(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).slice(0, MAX_RECENT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(list: string[]) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, MAX_RECENT)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function highlightMatch(text: string, query: string): ReactNode {
+  if (!query || !text) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escaped})`, 'ig');
+  const parts = text.split(regex);
+  if (parts.length <= 1) return text;
+  return parts.map((part, i) =>
+    part.toLowerCase() === query.toLowerCase() ? (
+      <mark key={i} {...stylex.props(styles.highlight)}>
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
 const styles = stylex.create({
   shell: {
-    maxWidth: '1000px',
+    maxWidth: '680px',
     marginInline: 'auto',
+    paddingBottom: '28px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '16px',
+    gap: {
+      default: '8px',
+      '@media (min-width: 768px)': '12px',
+    },
   },
-  searchForm: {
+  searchCard: {
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    borderBottomWidth: {
+      default: '1px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
+  },
+  barRow: {
     display: 'flex',
+    alignItems: 'center',
     gap: '8px',
-    paddingTop: '18px',
-    paddingInline: '20px',
-    paddingBottom: '18px',
+    padding: '10px 12px',
   },
-  searchFormWithTabs: {
-    paddingBottom: '14px',
+  backBtn: {
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-primary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    flexShrink: 0,
   },
   inputWrap: {
     position: 'relative',
     flex: 1,
+    minWidth: 0,
   },
   searchIcon: {
     position: 'absolute',
@@ -51,34 +132,47 @@ const styles = stylex.create({
     width: '100%',
     height: '40px',
     paddingLeft: '40px',
-    paddingRight: '14px',
+    paddingRight: '38px',
     borderRadius: radiusVars['--radius-full'],
     borderWidth: 0,
     backgroundColor: colorVars['--color-background-muted'],
     color: colorVars['--color-text-primary'],
-    fontSize: '14px',
+    fontSize: '15px',
     outline: 'none',
   },
-  tabStrip: {
+  clearBtn: {
+    position: 'absolute',
+    right: '8px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    width: '22px',
+    height: '22px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-icon-secondary'],
+    color: colorVars['--color-background-surface'],
     display: 'flex',
-    gap: '4px',
-    overflowX: 'auto',
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: colorVars['--color-border'],
-    paddingInline: '12px',
-    paddingTop: '4px',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
   },
-  tabBtn: {
-    position: 'relative',
-    display: 'inline-flex',
+  pillStrip: {
+    display: 'flex',
     alignItems: 'center',
     gap: '6px',
-    paddingBlock: '12px',
+    overflowX: 'auto',
+    paddingInline: '12px',
+    paddingBottom: '10px',
+  },
+  pill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    paddingBlock: '7px',
     paddingInline: '14px',
     fontSize: '14px',
     fontWeight: 600,
-    borderRadius: radiusVars['--radius-element'],
+    borderRadius: radiusVars['--radius-full'],
     borderWidth: 0,
     flexShrink: 0,
     cursor: 'pointer',
@@ -86,51 +180,42 @@ const styles = stylex.create({
       default: 'transparent',
       ':hover': colorVars['--color-overlay-hover'],
     },
-    color: colorVars['--color-text-secondary'],
+    color: colorVars['--color-text-primary'],
   },
-  tabBtnActive: {
-    color: colorVars['--color-accent'],
+  pillActive: {
     backgroundColor: {
-      default: 'transparent',
-      ':hover': 'transparent',
+      default: colorVars['--color-accent-muted'],
+      ':hover': colorVars['--color-accent-muted'],
     },
+    color: colorVars['--color-text-accent'],
   },
-  tabBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: '8px',
-    right: '8px',
-    height: '3px',
-    borderTopLeftRadius: '3px',
-    borderTopRightRadius: '3px',
-    backgroundColor: colorVars['--color-accent'],
-  },
-  sectionHeading: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    marginBottom: '12px',
-  },
-  twoColGrid: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 640px)': '1fr 1fr',
+  card: {
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
     },
-    gap: '10px',
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    overflow: 'hidden',
   },
-  mutedBox: {
-    padding: '10px 12px',
-    borderRadius: radiusVars['--radius-element'],
-    backgroundColor: colorVars['--color-background-muted'],
-  },
-  hoverRow: {
+  groupHead: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '10px',
-    padding: '10px',
-    borderRadius: radiusVars['--radius-element'],
+    gap: '8px',
+    paddingTop: '14px',
+    paddingBottom: '6px',
+    paddingInline: '16px',
+  },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    paddingBlock: '9px',
+    paddingInline: '16px',
     textDecoration: 'none',
     color: colorVars['--color-text-primary'],
     backgroundColor: {
@@ -138,52 +223,159 @@ const styles = stylex.create({
       ':hover': colorVars['--color-overlay-hover'],
     },
   },
-  hoverBox: {
-    display: 'block',
-    padding: '12px',
-    borderRadius: radiusVars['--radius-element'],
-    textDecoration: 'none',
-    backgroundColor: {
-      default: colorVars['--color-background-muted'],
-      ':hover': colorVars['--color-neutral'],
-    },
-  },
-  stack: {
+  rowLeft: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
+    alignItems: 'center',
+    gap: '12px',
+    minWidth: 0,
+    flex: 1,
   },
-  chipWrap: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-  chip: {
-    paddingBlock: '6px',
-    paddingInline: '12px',
+  iconCircle: {
+    width: '36px',
+    height: '36px',
     borderRadius: radiusVars['--radius-full'],
     backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-icon-secondary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  rowText: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1px',
+    minWidth: 0,
+    flex: 1,
+  },
+  snippetRow: {
+    display: 'block',
+    paddingBlock: '10px',
+    paddingInline: '16px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    textDecoration: 'none',
     color: colorVars['--color-text-primary'],
-    fontSize: '12px',
-    fontWeight: 600,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
   },
   snippetText: {
     margin: 0,
+    marginTop: '3px',
     fontSize: '14px',
-    lineHeight: 1.5,
+    lineHeight: 1.42,
     color: colorVars['--color-text-primary'],
     whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+  },
+  highlight: {
+    backgroundColor: 'rgba(255, 212, 59, 0.35)',
+    color: 'inherit',
+    borderRadius: '3px',
+    paddingInline: '1px',
+  },
+  seeAllBtn: {
+    width: '100%',
+    height: '40px',
+    borderWidth: 0,
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-text-primary'],
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  textBtn: {
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: colorVars['--color-text-accent'],
+    fontSize: '14px',
+    fontWeight: 500,
+    cursor: 'pointer',
+    padding: 0,
+  },
+  removeBtn: {
+    width: '32px',
+    height: '32px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: {
+      default: 'transparent',
+      ':hover': colorVars['--color-overlay-hover'],
+    },
+    color: colorVars['--color-icon-secondary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
+  emptyMsg: {
+    paddingBlock: '36px',
+    paddingInline: '20px',
+    textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '6px',
   },
 });
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
-  const initialQuery = params.get('q') || '';
-  const [input, setInput] = useState(initialQuery);
+  const navigate = useNavigate();
+  const urlQuery = params.get('q') || '';
+  const [input, setInput] = useState(urlQuery);
   const [tab, setTab] = useState<SearchTab>('all');
+  const [recent, setRecent] = useState<string[]>(() => loadRecent());
 
   const { data: index, loading } = useArchiveData<SearchIndex>('search/index.json');
-  const q = initialQuery.trim().toLowerCase();
+
+  useEffect(() => {
+    setInput(urlQuery);
+  }, [urlQuery]);
+
+  // Debounced live search updates URL cleanly
+  useEffect(() => {
+    const trimmed = input.trim();
+    if (trimmed === urlQuery.trim()) return;
+    const timer = window.setTimeout(() => {
+      setParams(trimmed ? { q: trimmed } : {}, { replace: true });
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [input, urlQuery, setParams]);
+
+  const recordRecent = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    setRecent(prev => {
+      const next = [clean, ...prev.filter(x => x.toLowerCase() !== clean.toLowerCase())].slice(
+        0,
+        MAX_RECENT
+      );
+      saveRecent(next);
+      return next;
+    });
+  };
+
+  const removeRecent = (term: string) => {
+    setRecent(prev => {
+      const next = prev.filter(x => x !== term);
+      saveRecent(next);
+      return next;
+    });
+  };
+
+  const rawQuery = input.trim();
+  const q = rawQuery.toLowerCase();
 
   const results = useMemo(() => {
     if (!index || !q) {
@@ -205,7 +397,8 @@ export default function SearchPage() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setParams(input.trim() ? { q: input.trim() } : {});
+    if (rawQuery) recordRecent(rawQuery);
+    setParams(rawQuery ? { q: rawQuery } : {}, { replace: true });
   };
 
   const totalResults =
@@ -216,40 +409,65 @@ export default function SearchPage() {
     results.threads.length +
     results.pages.length;
 
+  const tabs = ([
+    { id: 'all', label: 'All', count: totalResults },
+    { id: 'posts', label: 'Posts', count: results.posts.length },
+    { id: 'groupPosts', label: 'Group posts', count: results.groupPosts.length },
+    { id: 'groups', label: 'Groups', count: results.groups.length },
+    { id: 'friends', label: 'Friends', count: results.friends.length },
+    { id: 'threads', label: 'Chats', count: results.threads.length },
+    { id: 'pages', label: 'Pages', count: results.pages.length },
+  ] as Array<{ id: SearchTab; label: string; count: number }>).filter(
+    t => t.id === 'all' || t.count > 0
+  );
+
   return (
     <div {...stylex.props(styles.shell)}>
-      <Card padding={0} elevation="low" style={{ overflow: 'hidden' }}>
-        <form
-          onSubmit={handleSubmit}
-          {...stylex.props(styles.searchForm, Boolean(q) && styles.searchFormWithTabs)}
-        >
+      {/* Facebook-style Search Bar + Pill Tabs */}
+      <Card padding={0} elevation="low" xstyle={styles.searchCard}>
+        <form onSubmit={handleSubmit} {...stylex.props(styles.barRow)}>
+          <button
+            type="button"
+            aria-label="Back"
+            onClick={() => navigate(-1)}
+            {...stylex.props(styles.backBtn)}
+          >
+            <ArrowLeft size={20} />
+          </button>
+
           <div {...stylex.props(styles.inputWrap)}>
             <span {...stylex.props(styles.searchIcon)}>
               <Search size={16} />
             </span>
             <input
               type="search"
+              autoFocus
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="Search posts, groups, friends, Messenger, pages..."
+              placeholder="Search Facebook"
               aria-label="Search archive"
               {...stylex.props(styles.searchInput)}
             />
+            {input && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setInput('');
+                  setTab('all');
+                  setParams({}, { replace: true });
+                }}
+                {...stylex.props(styles.clearBtn)}
+              >
+                <X size={13} strokeWidth={2.5} />
+              </button>
+            )}
           </div>
-          <Button type="submit" variant="primary" size="lg" label="Search" />
         </form>
 
-        {q && (
-          <div data-hide-scrollbar="" {...stylex.props(styles.tabStrip)} role="tablist">
-            {([
-              { id: 'all', label: 'All', count: formatCount(totalResults) },
-              { id: 'posts', label: 'Posts', count: results.posts.length },
-              { id: 'groupPosts', label: 'Group Posts', count: results.groupPosts.length },
-              { id: 'groups', label: 'Groups', count: results.groups.length },
-              { id: 'friends', label: 'Friends', count: results.friends.length },
-              { id: 'threads', label: 'Chats', count: results.threads.length },
-              { id: 'pages', label: 'Pages', count: results.pages.length },
-            ] as const).map(t => {
+        {q && totalResults > 0 && (
+          <div data-hide-scrollbar="" {...stylex.props(styles.pillStrip)} role="tablist">
+            {tabs.map(t => {
               const isActive = tab === t.id;
               return (
                 <button
@@ -258,11 +476,9 @@ export default function SearchPage() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setTab(t.id)}
-                  {...stylex.props(styles.tabBtn, isActive && styles.tabBtnActive)}
+                  {...stylex.props(styles.pill, isActive && styles.pillActive)}
                 >
-                  <span>{t.label}</span>
-                  <Badge variant={isActive ? 'blue' : 'neutral'} label={String(t.count)} />
-                  {isActive && <span {...stylex.props(styles.tabBar)} />}
+                  {t.label}
                 </button>
               );
             })}
@@ -270,134 +486,308 @@ export default function SearchPage() {
         )}
       </Card>
 
+      {/* Empty query: Facebook-style Recent searches */}
       {!q ? (
-        <EmptyState
-          icon={<Search size={24} />}
-          title="Search your entire archive"
-          description="Type any keyword in English or Bengali to search across posts, group posts, groups, friends, chats, and pages."
-        />
+        <Card padding={0} elevation="low" xstyle={styles.card}>
+          {recent.length === 0 ? (
+            <div {...stylex.props(styles.emptyMsg)}>
+              <Search size={24} />
+              <Text size="base" weight="semibold" color="primary">
+                Search your archive
+              </Text>
+              <Text size="sm" color="secondary">
+                Posts, friends, groups, chats, and pages
+              </Text>
+            </div>
+          ) : (
+            <>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Recent
+                </Text>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecent([]);
+                    saveRecent([]);
+                  }}
+                  {...stylex.props(styles.textBtn)}
+                >
+                  Clear all
+                </button>
+              </div>
+              {recent.map(term => (
+                <div key={term} {...stylex.props(styles.row)}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInput(term);
+                      setParams({ q: term }, { replace: true });
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      flex: 1,
+                      minWidth: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      color: 'inherit',
+                    }}
+                  >
+                    <span {...stylex.props(styles.iconCircle)}>
+                      <Clock size={17} />
+                    </span>
+                    <Text size="base" weight="medium" color="primary" maxLines={1}>
+                      {term}
+                    </Text>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${term}`}
+                    onClick={() => removeRecent(term)}
+                    {...stylex.props(styles.removeBtn)}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ))}
+            </>
+          )}
+        </Card>
       ) : loading ? (
         <PostSkeleton count={3} />
       ) : totalResults === 0 ? (
-        <EmptyState
-          icon={<Search size={24} />}
-          title={`No results for "${initialQuery}"`}
-          description="Try a different keyword or spelling."
-        />
+        <Card padding={0} elevation="low" xstyle={styles.card}>
+          <div {...stylex.props(styles.emptyMsg)}>
+            <Search size={24} />
+            <Text size="base" weight="semibold" color="primary">
+              No results for &quot;{rawQuery}&quot;
+            </Text>
+            <Text size="sm" color="secondary">
+              Try a shorter word or check spelling.
+            </Text>
+          </div>
+        </Card>
       ) : (
-        <div {...stylex.props(styles.shell)}>
+        <>
           {(tab === 'all' || tab === 'friends') && results.friends.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <UserCheck size={18} color="var(--color-accent)" />
-                <Heading level={2} weight="bold">Friends ({results.friends.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Friends
+                </Text>
               </div>
-              <div {...stylex.props(styles.twoColGrid)}>
-                {results.friends.slice(0, tab === 'all' ? 6 : 60).map((f, i) => (
-                  <div key={i} {...stylex.props(styles.mutedBox)} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <Avatar name={f.n} size="sm" />
-                    <div style={{ minWidth: 0 }}>
-                      <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">{f.n}</Text>
-                      <Text size="xsm" color="secondary" display="block">{formatShortDate(f.t)}</Text>
+              {results.friends.slice(0, tab === 'all' ? 5 : 80).map((f, i) => (
+                <div key={i} {...stylex.props(styles.row)}>
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <Avatar name={f.n} size="md" />
+                    <div {...stylex.props(styles.rowText)}>
+                      <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                        {highlightMatch(f.n, rawQuery)}
+                      </Text>
+                      <Text size="xsm" color="secondary">
+                        Friend · {formatShortDate(f.t)}
+                      </Text>
                     </div>
                   </div>
-                ))}
-              </div>
+                  <UserCheck size={16} color="var(--color-icon-secondary)" />
+                </div>
+              ))}
+              {tab === 'all' && results.friends.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('friends')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.friends.length})
+                </button>
+              )}
             </Card>
           )}
 
           {(tab === 'all' || tab === 'groups') && results.groups.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <Users size={18} color="var(--color-accent)" />
-                <Heading level={2} weight="bold">Groups ({results.groups.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Groups
+                </Text>
               </div>
-              <div {...stylex.props(styles.stack)}>
-                {results.groups.slice(0, tab === 'all' ? 6 : 60).map(g => (
-                  <Link key={g.sl} to={`/groups/${g.sl}`} {...stylex.props(styles.hoverRow)}>
-                    <Text size="sm" weight="semibold" color="primary">{g.n}</Text>
-                    <Text size="xsm" color="secondary">{g.pc} posts · {g.cc} comments</Text>
-                  </Link>
-                ))}
-              </div>
+              {results.groups.slice(0, tab === 'all' ? 5 : 80).map(g => (
+                <Link
+                  key={g.sl}
+                  to={`/groups/${g.sl}`}
+                  onClick={() => recordRecent(rawQuery)}
+                  {...stylex.props(styles.row)}
+                >
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <span {...stylex.props(styles.iconCircle)}>
+                      <Users size={17} />
+                    </span>
+                    <div {...stylex.props(styles.rowText)}>
+                      <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                        {highlightMatch(g.n, rawQuery)}
+                      </Text>
+                      <Text size="xsm" color="secondary">
+                        {g.pc} posts · {g.cc} comments
+                      </Text>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+              {tab === 'all' && results.groups.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('groups')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.groups.length})
+                </button>
+              )}
             </Card>
           )}
 
           {(tab === 'all' || tab === 'threads') && results.threads.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <MessageCircle size={18} color="var(--color-accent)" />
-                <Heading level={2} weight="bold">Messenger ({results.threads.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Chats
+                </Text>
               </div>
-              <div {...stylex.props(styles.stack)}>
-                {results.threads.slice(0, tab === 'all' ? 6 : 50).map(t => (
-                  <Link key={t.id} to={`/messenger/${encodeURIComponent(t.id)}`} {...stylex.props(styles.hoverRow)}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                      <Avatar name={t.n} size="sm" />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <Text size="sm" weight="semibold" color="primary" maxLines={1} display="block">{t.n}</Text>
-                        <Text size="xsm" color="secondary" maxLines={1} display="block">{t.p}</Text>
-                      </div>
+              {results.threads.slice(0, tab === 'all' ? 5 : 60).map(t => (
+                <Link
+                  key={t.id}
+                  to={`/messenger/${encodeURIComponent(t.id)}`}
+                  onClick={() => recordRecent(rawQuery)}
+                  {...stylex.props(styles.row)}
+                >
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <Avatar name={t.n} size="md" />
+                    <div {...stylex.props(styles.rowText)}>
+                      <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                        {highlightMatch(t.n, rawQuery)}
+                      </Text>
+                      <Text size="xsm" color="secondary" maxLines={1}>
+                        {highlightMatch(t.p, rawQuery)}
+                      </Text>
                     </div>
-                    <Text size="2xs" color="secondary" style={{ flexShrink: 0 }}>{formatDateMs(t.t)}</Text>
-                  </Link>
-                ))}
-              </div>
+                  </div>
+                  <Text size="2xs" color="secondary">
+                    {formatDateMs(t.t)}
+                  </Text>
+                </Link>
+              ))}
+              {tab === 'all' && results.threads.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('threads')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.threads.length})
+                </button>
+              )}
             </Card>
           )}
 
           {(tab === 'all' || tab === 'posts') && results.posts.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <FileText size={18} color="var(--color-accent)" />
-                <Heading level={2} weight="bold">Posts ({results.posts.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Posts
+                </Text>
               </div>
-              <div {...stylex.props(styles.stack)}>
-                {results.posts.slice(0, tab === 'all' ? 10 : 80).map(p => (
-                  <div key={p.id} {...stylex.props(styles.mutedBox)}>
-                    <Text size="xsm" weight="semibold" color="accent" display="block" style={{ marginBottom: '4px' }}>
+              {results.posts.slice(0, tab === 'all' ? 6 : 100).map(p => (
+                <div key={p.id} {...stylex.props(styles.snippetRow)}>
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <FileText size={14} color="var(--color-icon-secondary)" />
+                    <Text size="xsm" color="secondary">
                       {formatShortDate(p.t)}
                     </Text>
-                    <p {...stylex.props(styles.snippetText)}>{p.s}</p>
                   </div>
-                ))}
-              </div>
+                  <p {...stylex.props(styles.snippetText)}>{highlightMatch(p.s, rawQuery)}</p>
+                </div>
+              ))}
+              {tab === 'all' && results.posts.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('posts')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.posts.length})
+                </button>
+              )}
             </Card>
           )}
 
           {(tab === 'all' || tab === 'groupPosts') && results.groupPosts.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <Users size={18} color="var(--color-accent)" />
-                <Heading level={2} weight="bold">Group Posts ({results.groupPosts.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Group posts
+                </Text>
               </div>
-              <div {...stylex.props(styles.stack)}>
-                {results.groupPosts.slice(0, tab === 'all' ? 10 : 80).map(p => (
-                  <Link key={p.id} to={`/groups/${p.gs}`} {...stylex.props(styles.hoverBox)}>
-                    <Text size="xsm" weight="semibold" color="accent" display="block" style={{ marginBottom: '4px' }}>
+              {results.groupPosts.slice(0, tab === 'all' ? 6 : 100).map(p => (
+                <Link
+                  key={p.id}
+                  to={`/groups/${p.gs}`}
+                  onClick={() => recordRecent(rawQuery)}
+                  {...stylex.props(styles.snippetRow)}
+                >
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <MessageCircle size={14} color="var(--color-icon-secondary)" />
+                    <Text size="xsm" color="secondary">
                       {p.g} · {formatShortDate(p.t)}
                     </Text>
-                    <p {...stylex.props(styles.snippetText)}>{p.s}</p>
-                  </Link>
-                ))}
-              </div>
+                  </div>
+                  <p {...stylex.props(styles.snippetText)}>{highlightMatch(p.s, rawQuery)}</p>
+                </Link>
+              ))}
+              {tab === 'all' && results.groupPosts.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('groupPosts')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.groupPosts.length})
+                </button>
+              )}
             </Card>
           )}
 
           {(tab === 'all' || tab === 'pages') && results.pages.length > 0 && (
-            <Card padding={4} elevation="low">
-              <div {...stylex.props(styles.sectionHeading)}>
-                <Flag size={18} color="var(--color-icon-orange)" />
-                <Heading level={2} weight="bold">Pages ({results.pages.length})</Heading>
+            <Card padding={0} elevation="low" xstyle={styles.card}>
+              <div {...stylex.props(styles.groupHead)}>
+                <Text size="base" weight="bold" color="primary">
+                  Pages
+                </Text>
               </div>
-              <div {...stylex.props(styles.chipWrap)}>
-                {results.pages.slice(0, tab === 'all' ? 15 : 100).map((p, i) => (
-                  <span key={i} {...stylex.props(styles.chip)}>{p.n}</span>
-                ))}
-              </div>
+              {results.pages.slice(0, tab === 'all' ? 8 : 100).map((p, i) => (
+                <div key={i} {...stylex.props(styles.row)}>
+                  <div {...stylex.props(styles.rowLeft)}>
+                    <span {...stylex.props(styles.iconCircle)}>
+                      <Flag size={16} />
+                    </span>
+                    <Text size="sm" weight="semibold" color="primary" maxLines={1}>
+                      {highlightMatch(p.n, rawQuery)}
+                    </Text>
+                  </div>
+                </div>
+              ))}
+              {tab === 'all' && results.pages.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('pages')}
+                  {...stylex.props(styles.seeAllBtn)}
+                >
+                  See all ({results.pages.length})
+                </button>
+              )}
             </Card>
           )}
-        </div>
+        </>
       )}
     </div>
   );

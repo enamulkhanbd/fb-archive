@@ -91,20 +91,27 @@ function normalizeVisibility(raw: unknown): VisibilityConfig {
   };
 }
 
+const VISIBILITY_CACHE_TTL_MS = 30_000;
+let cachedVisibility: { prefix: string; data: VisibilityConfig; expiresAt: number } | null = null;
+
 async function readVisibility(bucket: R2Bucket, prefix: string): Promise<VisibilityConfig> {
-  const obj = await bucket.get(`${prefix}/data/visibility.json`);
-  if (!obj) return normalizeVisibility(null);
-  try {
-    return normalizeVisibility(await obj.json());
-  } catch {
-    return normalizeVisibility(null);
+  const now = Date.now();
+  if (cachedVisibility && cachedVisibility.prefix === prefix && cachedVisibility.expiresAt > now) {
+    return cachedVisibility.data;
   }
+  const obj = await bucket.get(`${prefix}/data/visibility.json`);
+  const data = !obj
+    ? normalizeVisibility(null)
+    : await obj.json().then(normalizeVisibility).catch(() => normalizeVisibility(null));
+  cachedVisibility = { prefix, data, expiresAt: now + VISIBILITY_CACHE_TTL_MS };
+  return data;
 }
 
 async function writeVisibility(bucket: R2Bucket, prefix: string, config: VisibilityConfig): Promise<void> {
   await bucket.put(`${prefix}/data/visibility.json`, JSON.stringify(config), {
     httpMetadata: { contentType: 'application/json; charset=utf-8' },
   });
+  cachedVisibility = { prefix, data: config, expiresAt: Date.now() + VISIBILITY_CACHE_TTL_MS };
 }
 
 async function readFollowers(bucket: R2Bucket, prefix: string): Promise<FollowersData> {
@@ -684,14 +691,14 @@ export default {
           return jsonResponse(
             sanitizeManifestForPublic(parsed, visibility.hiddenPostIds.length),
             200,
-            { 'Cache-Control': 'no-store' }
+            { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
           );
         }
 
         if (rel === 'profile.json') {
           const parsed = (await obj.json()) as Record<string, unknown>;
           return jsonResponse(sanitizeProfileForPublic(parsed), 200, {
-            'Cache-Control': 'no-store',
+            'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
           });
         }
 
@@ -701,7 +708,9 @@ export default {
           const filtered = Array.isArray(parsed)
             ? parsed.filter((p: { id?: string }) => !p?.id || !hiddenSet.has(p.id))
             : [];
-          return jsonResponse(filtered, 200, { 'Cache-Control': 'no-store' });
+          return jsonResponse(filtered, 200, {
+            'Cache-Control': 'public, max-age=30, stale-while-revalidate=120',
+          });
         }
 
         const headers = new Headers();
@@ -762,7 +771,7 @@ export default {
           headers.set('Content-Range', `bytes ${start}-${end}/${totalSize}`);
           headers.set('Content-Length', String(length));
           headers.set('Accept-Ranges', 'bytes');
-          headers.set('Cache-Control', isAdmin ? 'private, max-age=86400' : 'public, max-age=3600');
+          headers.set('Cache-Control', isAdmin ? 'private, max-age=86400' : 'public, max-age=86400');
           return new Response(request.method === 'HEAD' ? null : obj.body, { status: 206, headers });
         }
       }

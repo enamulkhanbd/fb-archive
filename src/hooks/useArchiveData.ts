@@ -1,6 +1,33 @@
 import { useEffect, useState } from 'react';
 
 const dataCache = new Map<string, unknown>();
+const inflightRequests = new Map<string, Promise<unknown>>();
+
+export async function fetchArchiveJson<T>(path: string): Promise<T> {
+  if (dataCache.has(path)) return dataCache.get(path) as T;
+
+  const existing = inflightRequests.get(path);
+  if (existing) return existing as Promise<T>;
+
+  const promise = fetch(`/api/data/${path}`)
+    .then(async res => {
+      if (!res.ok) throw new Error(`Failed to load ${path} (${res.status})`);
+      const json = (await res.json()) as T;
+      dataCache.set(path, json);
+      return json;
+    })
+    .finally(() => {
+      inflightRequests.delete(path);
+    });
+
+  inflightRequests.set(path, promise);
+  return promise;
+}
+
+export function preloadArchiveJson(path: string): void {
+  if (dataCache.has(path) || inflightRequests.has(path)) return;
+  void fetchArchiveJson(path).catch(() => undefined);
+}
 
 export function useArchiveData<T>(path: string | null) {
   const [data, setData] = useState<T | null>(() =>
@@ -28,14 +55,9 @@ export function useArchiveData<T>(path: string | null) {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/data/${path}`)
-      .then(async res => {
-        if (!res.ok) throw new Error(`Failed to load ${path} (${res.status})`);
-        return res.json() as Promise<T>;
-      })
+    fetchArchiveJson<T>(path)
       .then(json => {
         if (cancelled) return;
-        dataCache.set(path, json);
         setData(json);
         setLoading(false);
       })
@@ -51,13 +73,4 @@ export function useArchiveData<T>(path: string | null) {
   }, [path]);
 
   return { data, loading, error };
-}
-
-export async function fetchArchiveJson<T>(path: string): Promise<T> {
-  if (dataCache.has(path)) return dataCache.get(path) as T;
-  const res = await fetch(`/api/data/${path}`);
-  if (!res.ok) throw new Error(`Failed to load ${path} (${res.status})`);
-  const json = (await res.json()) as T;
-  dataCache.set(path, json);
-  return json;
 }

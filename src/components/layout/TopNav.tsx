@@ -32,7 +32,7 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme, type ThemeMode } from '../../context/ThemeContext';
-import { useArchiveData } from '../../hooks/useArchiveData';
+import { useArchiveData, preloadArchiveJson } from '../../hooks/useArchiveData';
 import type { ArchiveNotification } from '../../types/archive';
 import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
@@ -689,6 +689,7 @@ export default function TopNav() {
                 <input
                   type="search"
                   value={query}
+                  onFocus={() => preloadArchiveJson('search/index.json')}
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Search Facebook"
                   aria-label="Search Facebook Archive"
