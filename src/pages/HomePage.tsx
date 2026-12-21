@@ -245,7 +245,24 @@ const styles = stylex.create({
     color: colorVars['--color-text-accent'],
   },
   memoryCard: {
-    marginBottom: '16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    borderBottomWidth: {
+      default: '6px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-background-body'],
   },
   memoryRow: {
     display: 'flex',

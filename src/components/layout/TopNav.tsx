@@ -51,7 +51,10 @@ const styles = stylex.create({
     height: 'calc(56px + env(safe-area-inset-top))',
     paddingTop: 'env(safe-area-inset-top)',
     backgroundColor: colorVars['--color-background-surface'],
-    boxShadow: shadowVars['--shadow-low'],
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
     borderBottomWidth: '1px',
     borderBottomStyle: 'solid',
     borderBottomColor: colorVars['--color-border'],

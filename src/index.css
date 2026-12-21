@@ -46,3 +46,56 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(136, 136, 136, 0.55);
 }
+
+/* Native iOS-style sheet, backdrop, and toast animations */
+@keyframes fbFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fbSheetUp {
+  from {
+    opacity: 0.6;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fbToastUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+[data-fb-backdrop] {
+  animation: fbFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-fb-sheet] {
+  animation: fbSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-fb-toast] {
+  animation: fbToastUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:active,
+a:active {
+  transition: transform 90ms ease, opacity 90ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fb-backdrop],
+  [data-fb-sheet],
+  [data-fb-toast] {
+    animation: none;
+  }
+}

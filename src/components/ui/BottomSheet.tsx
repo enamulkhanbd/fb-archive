@@ -124,17 +124,23 @@ interface BottomSheetProps {
 export default function BottomSheet({ isOpen, onClose, title, children, footer }: BottomSheetProps) {
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
     <div
+      data-fb-backdrop=""
       {...stylex.props(styles.backdrop)}
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
@@ -143,7 +149,7 @@ export default function BottomSheet({ isOpen, onClose, title, children, footer }
       aria-modal="true"
       aria-label={title || 'Sheet'}
     >
-      <div {...stylex.props(styles.sheet)}>
+      <div data-fb-sheet="" {...stylex.props(styles.sheet)}>
         <div {...stylex.props(styles.handleWrap)}>
           <span {...stylex.props(styles.handle)} />
         </div>

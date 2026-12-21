@@ -103,7 +103,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {toast && (
-        <div {...stylex.props(styles.anchor)} role="status" aria-live="polite">
+        <div data-fb-toast="" {...stylex.props(styles.anchor)} role="status" aria-live="polite">
           <div {...stylex.props(styles.bar)}>
             <span {...stylex.props(styles.message)}>{toast.message}</span>
             {toast.action && (

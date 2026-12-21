@@ -455,11 +455,16 @@ export function PostComposerModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, submitting, onClose]);
 
   if (!isOpen) return null;
@@ -570,6 +575,7 @@ export function PostComposerModal({
 
   return (
     <div
+      data-fb-backdrop=""
       {...stylex.props(styles.backdrop)}
       onClick={e => {
         if (e.target === e.currentTarget && !submitting) onClose();
@@ -578,7 +584,7 @@ export function PostComposerModal({
       aria-modal="true"
       aria-label={editingPost ? 'Edit post' : 'Create post'}
     >
-      <div {...stylex.props(styles.modal)}>
+      <div data-fb-sheet="" {...stylex.props(styles.modal)}>
         <div {...stylex.props(styles.modalHeader)}>
           <button
             type="button"
@@ -592,21 +598,7 @@ export function PostComposerModal({
           <Text size="lg" weight="bold" color="primary">
             {editingPost ? 'Edit post' : 'Create post'}
           </Text>
-          <Button
-            label={
-              submitting
-                ? editingPost
-                  ? 'Saving...'
-                  : 'Posting...'
-                : editingPost
-                ? 'Save'
-                : 'Post'
-            }
-            size="sm"
-            variant="primary"
-            isDisabled={!canSubmit}
-            onClick={handleSubmit}
-          />
+          <span style={{ width: '34px' }} aria-hidden="true" />
         </div>
 
         <div {...stylex.props(styles.modalBody)}>

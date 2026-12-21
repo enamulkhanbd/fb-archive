@@ -307,7 +307,24 @@ const styles = stylex.create({
     marginBottom: '4px',
   },
   yearBarCard: {
-    marginBottom: '16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    borderBottomWidth: {
+      default: '1px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
   },
   yearStrip: {
     display: 'flex',
