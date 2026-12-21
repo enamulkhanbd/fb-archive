@@ -142,7 +142,13 @@ export default function RightSidebar() {
   if (!isAdmin) {
     const name = manifest?.profile.name || 'Enamul Khan';
     const avatar = manifest?.profile.avatar || '';
-    const bio = manifest?.profile.bio || '';
+    const rawBio: unknown = manifest?.profile.bio;
+    const bio =
+      typeof rawBio === 'string'
+        ? rawBio
+        : rawBio && typeof rawBio === 'object' && 'name' in rawBio && typeof (rawBio as { name?: unknown }).name === 'string'
+        ? (rawBio as { name: string }).name
+        : '';
     return (
       <aside {...stylex.props(styles.aside)}>
         <Card padding={4} elevation="low">
