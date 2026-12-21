@@ -39,6 +39,18 @@ import BottomSheet from '../components/ui/BottomSheet';
 
 type ProfileTab = 'posts' | 'about' | 'friends' | 'photos' | 'videos';
 
+function toLabel(val: unknown): string {
+  if (typeof val === 'string') return val;
+  if (val && typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    if (typeof obj.name === 'string') return obj.name;
+    if (typeof obj.place === 'string') return obj.place;
+    if (typeof obj.address === 'string') return obj.address;
+    if (typeof obj.value === 'string') return obj.value;
+  }
+  return '';
+}
+
 const styles = stylex.create({
   loadingWrap: {
     maxWidth: '1024px',
@@ -522,9 +534,9 @@ export default function ProfilePage() {
               <div {...stylex.props(styles.nameBlock)}>
                 <Heading level={1} weight="bold">
                   {profile.name}
-                  {profile.otherNames.length > 0 && (
+                  {profile.otherNames.length > 0 && toLabel(profile.otherNames[0]) && (
                     <Text size="lg" color="secondary" weight="normal">
-                      {' '}({profile.otherNames[0]})
+                      {' '}({toLabel(profile.otherNames[0])})
                     </Text>
                   )}
                 </Heading>
@@ -808,19 +820,28 @@ export default function ProfilePage() {
                     )}
                     {profile.gender && <p style={{ margin: 0 }}><strong>Gender:</strong> {profile.gender}</p>}
                     {profile.otherNames.length > 1 && (
-                      <p style={{ margin: 0 }}><strong>Other Names:</strong> {profile.otherNames.join(', ')}</p>
+                      <p style={{ margin: 0 }}>
+                        <strong>Other Names:</strong>{' '}
+                        {profile.otherNames.map(toLabel).filter(Boolean).join(', ')}
+                      </p>
                     )}
                     {profile.placesLived.length > 0 && (
                       <p style={{ margin: 0 }}>
                         <strong>Places Lived:</strong>{' '}
-                        {profile.placesLived.map(p => p.place).filter(Boolean).join(', ')}
+                        {profile.placesLived.map(p => toLabel(p?.place ?? p)).filter(Boolean).join(', ')}
                       </p>
                     )}
                     {profile.languages.length > 0 && (
-                      <p style={{ margin: 0 }}><strong>Languages:</strong> {profile.languages.join(', ')}</p>
+                      <p style={{ margin: 0 }}>
+                        <strong>Languages:</strong>{' '}
+                        {profile.languages.map(toLabel).filter(Boolean).join(', ')}
+                      </p>
                     )}
                     {profile.websites.length > 0 && (
-                      <p style={{ margin: 0 }}><strong>Websites:</strong> {profile.websites.join(', ')}</p>
+                      <p style={{ margin: 0 }}>
+                        <strong>Websites:</strong>{' '}
+                        {profile.websites.map(toLabel).filter(Boolean).join(', ')}
+                      </p>
                     )}
                     {profile.favoriteQuotes && (
                       <div style={{ paddingTop: '8px', borderTop: '1px solid var(--color-border)' }}>
