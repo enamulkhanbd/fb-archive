@@ -72,8 +72,8 @@ const styles = stylex.create({
   coverWrap: {
     position: 'relative',
     height: {
-      default: '220px',
-      '@media (min-width: 640px)': '290px',
+      default: '180px',
+      '@media (min-width: 640px)': '280px',
       '@media (min-width: 768px)': '340px',
     },
     borderBottomLeftRadius: {
@@ -110,9 +110,12 @@ const styles = stylex.create({
       default: 'flex-start',
       '@media (min-width: 640px)': 'flex-end',
     },
-    gap: '16px',
+    gap: {
+      default: '10px',
+      '@media (min-width: 640px)': '16px',
+    },
     marginTop: {
-      default: '-64px',
+      default: '-56px',
       '@media (min-width: 640px)': '-48px',
     },
     position: 'relative',
@@ -134,7 +137,9 @@ const styles = stylex.create({
   },
   nameBlock: {
     flex: 1,
+    width: '100%',
     minWidth: 0,
+    overflowWrap: 'anywhere',
     paddingBottom: {
       default: '0px',
       '@media (min-width: 640px)': '8px',
@@ -194,8 +199,8 @@ const styles = stylex.create({
   postsGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 1024px)': '5fr 7fr',
+      default: 'minmax(0, 1fr)',
+      '@media (min-width: 1024px)': 'minmax(0, 5fr) minmax(0, 7fr)',
     },
     gap: '16px',
     alignItems: 'start',
@@ -204,6 +209,7 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: '16px',
+    minWidth: 0,
   },
   introList: {
     display: 'flex',
@@ -211,6 +217,8 @@ const styles = stylex.create({
     gap: '10px',
     fontSize: '14px',
     color: colorVars['--color-text-primary'],
+    overflowWrap: 'anywhere',
+    minWidth: 0,
   },
   introItem: {
     display: 'flex',
@@ -227,8 +235,10 @@ const styles = stylex.create({
   },
   sectionHeader: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: '8px',
     marginBottom: '12px',
   },
   accentBtn: {
@@ -259,11 +269,12 @@ const styles = stylex.create({
   },
   friendsPreviewGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
     gap: '10px',
   },
   friendTile: {
     textAlign: 'center',
+    minWidth: 0,
   },
   friendAvatarBox: {
     aspectRatio: '1 / 1',
@@ -308,8 +319,8 @@ const styles = stylex.create({
   aboutGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 768px)': '1fr 1fr',
+      default: 'minmax(0, 1fr)',
+      '@media (min-width: 768px)': 'minmax(0, 1fr) minmax(0, 1fr)',
     },
     gap: '16px',
   },
@@ -346,9 +357,9 @@ const styles = stylex.create({
   friendsFullGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 640px)': 'repeat(2, 1fr)',
-      '@media (min-width: 768px)': 'repeat(3, 1fr)',
+      default: 'minmax(0, 1fr)',
+      '@media (min-width: 640px)': 'repeat(2, minmax(0, 1fr))',
+      '@media (min-width: 768px)': 'repeat(3, minmax(0, 1fr))',
     },
     gap: '12px',
   },
@@ -361,21 +372,25 @@ const styles = stylex.create({
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: colorVars['--color-border'],
+    minWidth: 0,
   },
   photosFullGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: 'repeat(2, 1fr)',
-      '@media (min-width: 640px)': 'repeat(4, 1fr)',
-      '@media (min-width: 768px)': 'repeat(5, 1fr)',
+      default: 'repeat(3, minmax(0, 1fr))',
+      '@media (min-width: 640px)': 'repeat(4, minmax(0, 1fr))',
+      '@media (min-width: 768px)': 'repeat(5, minmax(0, 1fr))',
     },
-    gap: '8px',
+    gap: {
+      default: '3px',
+      '@media (min-width: 640px)': '8px',
+    },
   },
   videosGrid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: '1fr',
-      '@media (min-width: 768px)': 'repeat(2, 1fr)',
+      default: 'minmax(0, 1fr)',
+      '@media (min-width: 768px)': 'repeat(2, minmax(0, 1fr))',
     },
     gap: '16px',
   },
@@ -700,7 +715,7 @@ export default function ProfilePage() {
               </Card>
             </div>
 
-            <div>
+            <div style={{ minWidth: 0 }}>
               <PostComposer />
 
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
