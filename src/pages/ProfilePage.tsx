@@ -544,9 +544,9 @@ export default function ProfilePage() {
                   {formatCount(manifest?.counts.friends || 0)} friends ·{' '}
                   {formatCount((manifest?.counts.posts || 0) + userPosts.length)} posts
                 </Text>
-                {profile.bio && (
+                {toLabel(profile.bio) && (
                   <Text size="sm" color="primary">
-                    {profile.bio}
+                    {toLabel(profile.bio)}
                   </Text>
                 )}
               </div>
@@ -579,10 +579,10 @@ export default function ProfilePage() {
                 <Heading level={2} weight="bold" style={{ marginBottom: '12px' }}>
                   Intro
                 </Heading>
-                {profile.bio && (
+                {toLabel(profile.bio) && (
                   <div {...stylex.props(styles.bioCenter)}>
                     <Text size="sm" color="primary">
-                      {profile.bio}
+                      {toLabel(profile.bio)}
                     </Text>
                   </div>
                 )}
