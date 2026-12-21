@@ -1,8 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
 import {
-  Shield,
   Users,
   Eye,
   EyeOff,
@@ -15,46 +13,43 @@ import {
   Clock,
   Copy,
   Check,
-  ExternalLink,
   Plus,
+  Pencil,
   Trash2,
   LogOut,
+  Globe,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { Stack, HStack } from '@astryxdesign/core/Stack';
 import { Switch } from '@astryxdesign/core/Switch';
-import { Badge } from '@astryxdesign/core/Badge';
-import { Divider } from '@astryxdesign/core/Divider';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../context/AuthContext';
 import { useUserPosts, deleteUserPost } from '../hooks/useUserPosts';
 import { useToast } from '../components/ui/Toast';
 import { PostComposerModal } from '../components/PostComposer';
 import { formatCount, formatShortDate } from '../utils/format';
-import type { PublicSections } from '../types/archive';
+import type { ArchivePost, PublicSections } from '../types/archive';
 
-const SECTION_META: Array<{
+const SECTION_LIST: Array<{
   key: keyof PublicSections;
   label: string;
-  description: string;
   icon: typeof FileText;
 }> = [
-  { key: 'posts', label: 'Posts Feed', description: 'Show timeline & new posts publicly', icon: FileText },
-  { key: 'photos', label: 'Photos & Albums', description: 'Allow visitors to browse photos', icon: ImageIcon },
-  { key: 'videos', label: 'Videos', description: 'Allow visitors to watch videos', icon: Film },
-  { key: 'stories', label: 'Stories Archive', description: 'Show archived stories publicly', icon: Sparkles },
-  { key: 'groups', label: 'Groups', description: 'Show group posts publicly', icon: Users },
-  { key: 'pages', label: 'Pages', description: 'Show liked & followed pages', icon: Flag },
-  { key: 'events', label: 'Events', description: 'Show past events publicly', icon: Calendar },
-  { key: 'memories', label: 'Memories', description: 'Show On This Day memories publicly', icon: Clock },
+  { key: 'posts', label: 'Posts', icon: FileText },
+  { key: 'photos', label: 'Photos', icon: ImageIcon },
+  { key: 'videos', label: 'Videos', icon: Film },
+  { key: 'stories', label: 'Stories', icon: Sparkles },
+  { key: 'groups', label: 'Groups', icon: Users },
+  { key: 'pages', label: 'Pages', icon: Flag },
+  { key: 'events', label: 'Events', icon: Calendar },
+  { key: 'memories', label: 'Memories', icon: Clock },
 ];
 
 const styles = stylex.create({
   page: {
-    maxWidth: '920px',
+    maxWidth: '680px',
     marginInline: 'auto',
     paddingInline: {
       default: '12px',
@@ -62,71 +57,110 @@ const styles = stylex.create({
     },
     paddingTop: {
       default: '12px',
-      '@media (min-width: 768px)': '0px',
+      '@media (min-width: 768px)': '4px',
     },
+    paddingBottom: '32px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
   },
-  headerCard: {
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    paddingInline: '4px',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  card: {
     borderRadius: radiusVars['--radius-element'],
     boxShadow: shadowVars['--shadow-low'],
   },
-  statsGrid: {
+  statsRow: {
     display: 'grid',
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      '@media (min-width: 640px)': 'repeat(4, minmax(0, 1fr))',
-    },
-    gap: '12px',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
   },
-  statCard: {
-    borderRadius: radiusVars['--radius-element'],
-    boxShadow: shadowVars['--shadow-low'],
+  statCell: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+    paddingBlock: '14px',
+    paddingInline: '8px',
   },
-  sectionRow: {
+  statBorder: {
+    borderLeftWidth: '1px',
+    borderLeftStyle: 'solid',
+    borderLeftColor: colorVars['--color-border'],
+  },
+  groupTitle: {
+    paddingTop: '14px',
+    paddingBottom: '6px',
+    paddingInline: '16px',
+  },
+  listRow: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: '12px',
-    paddingBlock: '10px',
+    paddingBlock: '12px',
+    paddingInline: '16px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
   },
-  sectionMeta: {
+  listRowFirst: {
+    borderTopWidth: 0,
+  },
+  rowLeft: {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
     minWidth: 0,
     flex: 1,
+    color: colorVars['--color-text-primary'],
   },
-  iconCircle: {
-    width: '36px',
-    height: '36px',
-    borderRadius: radiusVars['--radius-full'],
-    backgroundColor: colorVars['--color-background-muted'],
-    color: colorVars['--color-accent'],
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  postRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '12px',
-    paddingBlock: '10px',
-  },
-  postText: {
-    minWidth: 0,
-    flex: 1,
-  },
-  urlBox: {
-    paddingBlock: '8px',
-    paddingInline: '12px',
-    borderRadius: radiusVars['--radius-element'],
-    backgroundColor: colorVars['--color-background-muted'],
-    flex: 1,
-    minWidth: 0,
+  linkText: {
+    fontSize: '14px',
+    color: colorVars['--color-text-secondary'],
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
+  },
+  postThumb: {
+    width: '40px',
+    height: '40px',
+    borderRadius: radiusVars['--radius-inner'],
+    objectFit: 'cover',
+    flexShrink: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+  },
+  postMeta: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1px',
+    minWidth: 0,
+    flex: 1,
+  },
+  rowActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    flexShrink: 0,
+  },
+  emptyLine: {
+    paddingBlock: '18px',
+    paddingInline: '16px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: colorVars['--color-border'],
+  },
+  privateNote: {
+    paddingInline: '4px',
   },
 });
 
@@ -145,29 +179,31 @@ export default function AdminDashboardPage() {
   const { showToast } = useToast();
 
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<ArchivePost | undefined>(undefined);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [busyPostId, setBusyPostId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const publicUrl = typeof window !== 'undefined' ? `${window.location.origin}/` : '/';
-  const enabledCount = useMemo(
-    () => Object.values(publicSections).filter(Boolean).length,
-    [publicSections]
+  const totalPosts = useMemo(
+    () => (manifest?.counts.posts || 0) + userPosts.length,
+    [manifest?.counts.posts, userPosts.length]
   );
 
-  const handleToggleSection = async (key: keyof PublicSections) => {
+  const handleToggleSection = async (key: keyof PublicSections, label: string) => {
     setSavingKey(key);
     const next = !publicSections[key];
     const ok = await updateSectionVisibility({ [key]: next });
     setSavingKey(null);
-    showToast(ok ? `${key} is now ${next ? 'public' : 'hidden'}.` : 'Could not update visibility.');
+    showToast(ok ? `${label} is now ${next ? 'public' : 'hidden'}.` : 'Could not update.');
   };
 
   const handleCopyUrl = async () => {
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
-      showToast('Public link copied.');
+      showToast('Link copied.');
       setTimeout(() => setCopied(false), 1800);
     } catch {
       showToast('Could not copy link.');
@@ -178,10 +214,8 @@ export default function AdminDashboardPage() {
     setBusyPostId(postId);
     const res = await togglePostHidden(postId, mediaUris);
     setBusyPostId(null);
-    if (res === null) {
-      showToast('Could not update post visibility.');
-    } else {
-      showToast(res ? 'Post hidden from public view.' : 'Post is now public.');
+    if (res !== null) {
+      showToast(res ? 'Post hidden.' : 'Post visible.');
     }
   };
 
@@ -189,6 +223,7 @@ export default function AdminDashboardPage() {
     setBusyPostId(postId);
     try {
       await deleteUserPost(postId);
+      setConfirmDeleteId(null);
       showToast('Post deleted.');
     } catch {
       showToast('Could not delete post.');
@@ -198,260 +233,229 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <Stack gap={4} xstyle={styles.page}>
-      {/* Header */}
-      <Card padding={4} elevation="low" xstyle={styles.headerCard}>
-        <HStack justify="between" align="center" wrap="wrap" gap={3}>
-          <HStack align="center" gap={3}>
-            <Stack xstyle={styles.iconCircle}>
-              <Shield size={20} />
-            </Stack>
-            <Stack gap={1}>
-              <Heading level={1} weight="bold">
-                Admin Dashboard
-              </Heading>
-              <Text size="sm" color="secondary">
-                Control public visibility, posts, and followers for your site.
-              </Text>
-            </Stack>
-          </HStack>
-
-          <HStack gap={2} wrap="wrap">
+    <div {...stylex.props(styles.page)}>
+      {/* Minimal Header — single New Post action */}
+      <div {...stylex.props(styles.header)}>
+        <Heading level={1} weight="bold">
+          Admin
+        </Heading>
+        <div {...stylex.props(styles.headerActions)}>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Plus size={16} />}
+            label="New post"
+            onClick={() => {
+              setEditingPost(undefined);
+              setComposerOpen(true);
+            }}
+          />
+          {authEnabled && (
             <Button
-              variant="primary"
+              variant="ghost"
               size="sm"
-              icon={<Plus size={16} />}
-              label="New Post"
-              onClick={() => setComposerOpen(true)}
+              isIconOnly
+              icon={<LogOut size={18} />}
+              label="Log out"
+              onClick={() => logout()}
             />
-            <Link to="/" style={{ textDecoration: 'none' }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<ExternalLink size={16} />}
-                label="View Feed"
-              />
-            </Link>
-            {authEnabled && (
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<LogOut size={16} />}
-                label="Log Out"
-                onClick={() => logout()}
-              />
-            )}
-          </HStack>
-        </HStack>
-      </Card>
+          )}
+        </div>
+      </div>
 
-      {/* Stats Overview */}
-      <Stack xstyle={styles.statsGrid}>
-        <Card padding={4} elevation="low" xstyle={styles.statCard}>
-          <Stack gap={1}>
-            <Text size="xsm" color="secondary" weight="semibold">
+      {/* Compact 3-stat strip */}
+      <Card padding={0} elevation="low" xstyle={styles.card}>
+        <div {...stylex.props(styles.statsRow)}>
+          <div {...stylex.props(styles.statCell)}>
+            <Text size="lg" weight="bold" color="primary">
+              {formatCount(followerCount)}
+            </Text>
+            <Text size="xsm" color="secondary">
               Followers
             </Text>
-            <Heading level={2} weight="bold">
-              {formatCount(followerCount)}
-            </Heading>
-          </Stack>
-        </Card>
-        <Card padding={4} elevation="low" xstyle={styles.statCard}>
-          <Stack gap={1}>
-            <Text size="xsm" color="secondary" weight="semibold">
-              Total Posts
+          </div>
+          <div {...stylex.props(styles.statCell, styles.statBorder)}>
+            <Text size="lg" weight="bold" color="primary">
+              {formatCount(totalPosts)}
             </Text>
-            <Heading level={2} weight="bold">
-              {formatCount((manifest?.counts.posts || 0) + userPosts.length)}
-            </Heading>
-          </Stack>
-        </Card>
-        <Card padding={4} elevation="low" xstyle={styles.statCard}>
-          <Stack gap={1}>
-            <Text size="xsm" color="secondary" weight="semibold">
-              Hidden Posts
+            <Text size="xsm" color="secondary">
+              Posts
             </Text>
-            <Heading level={2} weight="bold">
+          </div>
+          <div {...stylex.props(styles.statCell, styles.statBorder)}>
+            <Text size="lg" weight="bold" color="primary">
               {formatCount(hiddenPostIds.length)}
-            </Heading>
-          </Stack>
-        </Card>
-        <Card padding={4} elevation="low" xstyle={styles.statCard}>
-          <Stack gap={1}>
-            <Text size="xsm" color="secondary" weight="semibold">
-              Public Sections
             </Text>
-            <Heading level={2} weight="bold">
-              {enabledCount} / {SECTION_META.length}
-            </Heading>
-          </Stack>
-        </Card>
-      </Stack>
+            <Text size="xsm" color="secondary">
+              Hidden
+            </Text>
+          </div>
+        </div>
+      </Card>
 
-      {/* Public Link */}
-      <Card padding={4} elevation="low" xstyle={styles.headerCard}>
-        <Stack gap={2}>
-          <Text size="sm" weight="semibold" color="primary">
-            Public Site Link
+      {/* Public link — single row */}
+      <Card padding={0} elevation="low" xstyle={styles.card}>
+        <div {...stylex.props(styles.listRow, styles.listRowFirst)}>
+          <div {...stylex.props(styles.rowLeft)}>
+            <Globe size={18} style={{ flexShrink: 0 }} />
+            <span {...stylex.props(styles.linkText)}>{publicUrl}</span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={copied ? <Check size={15} /> : <Copy size={15} />}
+            label={copied ? 'Copied' : 'Copy'}
+            onClick={handleCopyUrl}
+          />
+        </div>
+      </Card>
+
+      {/* Public visibility — flat Facebook Settings rows */}
+      <Card padding={0} elevation="low" xstyle={styles.card}>
+        <div {...stylex.props(styles.groupTitle)}>
+          <Text size="sm" weight="semibold" color="secondary">
+            Public sections
           </Text>
-          <HStack gap={2} align="center">
-            <Stack xstyle={styles.urlBox}>
-              <Text size="sm" color="secondary">
-                {publicUrl}
-              </Text>
-            </Stack>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={copied ? <Check size={15} /> : <Copy size={15} />}
-              label={copied ? 'Copied' : 'Copy'}
-              onClick={handleCopyUrl}
-            />
-          </HStack>
-        </Stack>
+        </div>
+        {SECTION_LIST.map(sec => {
+          const Icon = sec.icon;
+          const isOn = publicSections[sec.key];
+          return (
+            <div key={sec.key} {...stylex.props(styles.listRow)}>
+              <div {...stylex.props(styles.rowLeft)}>
+                <Icon size={20} strokeWidth={1.85} style={{ flexShrink: 0 }} />
+                <Text size="base" weight="medium" color="primary">
+                  {sec.label}
+                </Text>
+              </div>
+              <Switch
+                label={sec.label}
+                isLabelHidden
+                value={isOn}
+                isDisabled={savingKey === sec.key}
+                onChange={() => handleToggleSection(sec.key, sec.label)}
+              />
+            </div>
+          );
+        })}
       </Card>
 
-      {/* Public Section Controls */}
-      <Card padding={4} elevation="low" xstyle={styles.headerCard}>
-        <Stack gap={2}>
-          <Stack gap={1}>
-            <Heading level={2} weight="bold">
-              Public Visibility Controls
-            </Heading>
+      {/* New posts list — no duplicate Add button */}
+      <Card padding={0} elevation="low" xstyle={styles.card}>
+        <div {...stylex.props(styles.groupTitle)}>
+          <Text size="sm" weight="semibold" color="secondary">
+            New posts
+          </Text>
+        </div>
+
+        {userPosts.length === 0 ? (
+          <div {...stylex.props(styles.emptyLine)}>
             <Text size="sm" color="secondary">
-              Choose which sections visitors can see without logging in. Friends, Messenger, Saved, Activity Log, and Notifications are always private.
+              No new posts yet.
             </Text>
-          </Stack>
+          </div>
+        ) : (
+          userPosts.map(post => {
+            const isHidden = hiddenPostIds.includes(post.id);
+            const busy = busyPostId === post.id;
+            const firstPhoto = (post.media || []).find(m => m.type === 'photo');
+            const isConfirming = confirmDeleteId === post.id;
 
-          <Divider />
+            return (
+              <div key={post.id} {...stylex.props(styles.listRow)}>
+                <div {...stylex.props(styles.rowLeft)}>
+                  {firstPhoto && (
+                    <img src={firstPhoto.uri} alt="" {...stylex.props(styles.postThumb)} />
+                  )}
+                  <div {...stylex.props(styles.postMeta)}>
+                    <Text size="sm" weight="medium" color="primary" maxLines={1}>
+                      {post.text || `${post.media?.length || 0} media`}
+                    </Text>
+                    <Text size="xsm" color="secondary">
+                      {formatShortDate(post.timestamp)}
+                      {isHidden ? ' · Hidden' : ''}
+                    </Text>
+                  </div>
+                </div>
 
-          <Stack>
-            {SECTION_META.map((sec, idx) => {
-              const Icon = sec.icon;
-              const isOn = publicSections[sec.key];
-              return (
-                <Stack key={sec.key}>
-                  {idx > 0 && <Divider />}
-                  <Stack xstyle={styles.sectionRow}>
-                    <Stack xstyle={styles.sectionMeta}>
-                      <Stack xstyle={styles.iconCircle}>
-                        <Icon size={18} />
-                      </Stack>
-                      <Stack gap={0}>
-                        <HStack gap={2} align="center">
-                          <Text size="sm" weight="semibold" color="primary">
-                            {sec.label}
-                          </Text>
-                          {isOn ? (
-                            <Badge label="Public" variant="blue" />
-                          ) : (
-                            <Badge label="Hidden" />
-                          )}
-                        </HStack>
-                        <Text size="xsm" color="secondary">
-                          {sec.description}
-                        </Text>
-                      </Stack>
-                    </Stack>
-
-                    <Switch
-                      label={`Toggle ${sec.label}`}
-                      isLabelHidden
-                      value={isOn}
-                      isDisabled={savingKey === sec.key}
-                      onChange={() => handleToggleSection(sec.key)}
-                    />
-                  </Stack>
-                </Stack>
-              );
-            })}
-          </Stack>
-        </Stack>
+                <div {...stylex.props(styles.rowActions)}>
+                  {isConfirming ? (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        isDisabled={busy}
+                        label="Delete"
+                        onClick={() => handleDeleteUserPost(post.id)}
+                      />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        isDisabled={busy}
+                        label="Cancel"
+                        onClick={() => setConfirmDeleteId(null)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        isIconOnly
+                        isDisabled={busy}
+                        icon={<Pencil size={16} />}
+                        label="Edit"
+                        onClick={() => {
+                          setEditingPost(post);
+                          setComposerOpen(true);
+                        }}
+                      />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        isIconOnly
+                        isDisabled={busy}
+                        icon={isHidden ? <Eye size={16} /> : <EyeOff size={16} />}
+                        label={isHidden ? 'Show publicly' : 'Hide from public'}
+                        onClick={() =>
+                          handleTogglePost(
+                            post.id,
+                            (post.media || []).map(m => m.uri)
+                          )
+                        }
+                      />
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        isIconOnly
+                        isDisabled={busy}
+                        icon={<Trash2 size={16} />}
+                        label="Delete"
+                        onClick={() => setConfirmDeleteId(post.id)}
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
       </Card>
 
-      {/* Manage New / Admin Posts */}
-      <Card padding={4} elevation="low" xstyle={styles.headerCard}>
-        <Stack gap={2}>
-          <HStack justify="between" align="center" wrap="wrap" gap={2}>
-            <Stack gap={0}>
-              <Heading level={2} weight="bold">
-                Your New Posts
-              </Heading>
-              <Text size="xsm" color="secondary">
-                You can also hide or show any archived post directly from the feed using its ••• menu.
-              </Text>
-            </Stack>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus size={15} />}
-              label="Create"
-              onClick={() => setComposerOpen(true)}
-            />
-          </HStack>
+      <div {...stylex.props(styles.privateNote)}>
+        <Text size="xsm" color="secondary">
+          Friends, Messenger, Saved, Activity Log and Notifications are always private.
+        </Text>
+      </div>
 
-          <Divider />
-
-          {userPosts.length === 0 ? (
-            <Text size="sm" color="secondary">
-              No custom posts yet. Click &quot;New Post&quot; to publish something.
-            </Text>
-          ) : (
-            <Stack>
-              {userPosts.map((post, idx) => {
-                const isHidden = hiddenPostIds.includes(post.id);
-                const busy = busyPostId === post.id;
-                return (
-                  <Stack key={post.id}>
-                    {idx > 0 && <Divider />}
-                    <Stack xstyle={styles.postRow}>
-                      <Stack xstyle={styles.postText} gap={1}>
-                        <HStack gap={2} align="center" wrap="wrap">
-                          <Text size="sm" weight="semibold" color="primary" maxLines={1}>
-                            {post.text || `${post.media?.length || 0} attachment(s)`}
-                          </Text>
-                          {isHidden && <Badge label="Hidden" />}
-                        </HStack>
-                        <Text size="xsm" color="secondary">
-                          {formatShortDate(post.timestamp)} · {post.media?.length || 0} media
-                        </Text>
-                      </Stack>
-
-                      <HStack gap={2}>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          isDisabled={busy}
-                          icon={isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
-                          label={isHidden ? 'Show' : 'Hide'}
-                          onClick={() =>
-                            handleTogglePost(
-                              post.id,
-                              (post.media || []).map(m => m.uri)
-                            )
-                          }
-                        />
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          isDisabled={busy}
-                          icon={<Trash2 size={14} />}
-                          label="Delete post"
-                          isIconOnly
-                          onClick={() => handleDeleteUserPost(post.id)}
-                        />
-                      </HStack>
-                    </Stack>
-                  </Stack>
-                );
-              })}
-            </Stack>
-          )}
-        </Stack>
-      </Card>
-
-      <PostComposerModal isOpen={composerOpen} onClose={() => setComposerOpen(false)} />
-    </Stack>
+      <PostComposerModal
+        isOpen={composerOpen}
+        onClose={() => {
+          setComposerOpen(false);
+          setEditingPost(undefined);
+        }}
+        editingPost={editingPost}
+      />
+    </div>
   );
 }
