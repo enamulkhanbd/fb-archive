@@ -792,7 +792,7 @@ export default function ProfilePage() {
                     <div key={`e-${i}`} {...stylex.props(styles.aboutItem)}>
                       <Text size="sm" weight="semibold" color="primary">{e.name}</Text>
                       <Text size="xsm" color="secondary">
-                        {[e.schoolType, ...e.concentrations].filter(Boolean).join(' · ')}
+                        {[toLabel(e.schoolType), ...(e.concentrations || []).map(toLabel)].filter(Boolean).join(' · ')}
                       </Text>
                     </div>
                   ))}
