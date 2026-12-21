@@ -9,8 +9,206 @@ interface Env {
 }
 
 const COOKIE_NAME = 'fb_archive_session';
+const VISITOR_COOKIE_NAME = 'fb_archive_visitor';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const VISITOR_TTL_SECONDS = 60 * 60 * 24 * 365; // 1 year
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024; // 95 MB (safe under 100 MB Worker body cap)
+
+interface PublicSections {
+  posts: boolean;
+  photos: boolean;
+  videos: boolean;
+  stories: boolean;
+  groups: boolean;
+  pages: boolean;
+  events: boolean;
+  memories: boolean;
+}
+
+interface VisibilityConfig {
+  sections: PublicSections;
+  hiddenPostIds: string[];
+  hiddenMediaUris: string[];
+  hiddenPostMedia?: Record<string, string[]>;
+}
+
+interface FollowersData {
+  count: number;
+  visitorHashes: string[];
+}
+
+const DEFAULT_PUBLIC_SECTIONS: PublicSections = {
+  posts: true,
+  photos: false,
+  videos: false,
+  stories: false,
+  groups: false,
+  pages: false,
+  events: false,
+  memories: false,
+};
+
+function normalizeVisibility(raw: unknown): VisibilityConfig {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const rawSections =
+    obj.sections && typeof obj.sections === 'object' ? (obj.sections as Record<string, unknown>) : {};
+  const sections: PublicSections = {
+    posts: typeof rawSections.posts === 'boolean' ? rawSections.posts : DEFAULT_PUBLIC_SECTIONS.posts,
+    photos: typeof rawSections.photos === 'boolean' ? rawSections.photos : DEFAULT_PUBLIC_SECTIONS.photos,
+    videos: typeof rawSections.videos === 'boolean' ? rawSections.videos : DEFAULT_PUBLIC_SECTIONS.videos,
+    stories: typeof rawSections.stories === 'boolean' ? rawSections.stories : DEFAULT_PUBLIC_SECTIONS.stories,
+    groups: typeof rawSections.groups === 'boolean' ? rawSections.groups : DEFAULT_PUBLIC_SECTIONS.groups,
+    pages: typeof rawSections.pages === 'boolean' ? rawSections.pages : DEFAULT_PUBLIC_SECTIONS.pages,
+    events: typeof rawSections.events === 'boolean' ? rawSections.events : DEFAULT_PUBLIC_SECTIONS.events,
+    memories: typeof rawSections.memories === 'boolean' ? rawSections.memories : DEFAULT_PUBLIC_SECTIONS.memories,
+  };
+  const hiddenPostIds = Array.isArray(obj.hiddenPostIds)
+    ? Array.from(new Set(obj.hiddenPostIds.filter((id): id is string => typeof id === 'string' && id.length > 0)))
+    : [];
+  const rawPostMedia =
+    obj.hiddenPostMedia && typeof obj.hiddenPostMedia === 'object'
+      ? (obj.hiddenPostMedia as Record<string, unknown>)
+      : {};
+  const hiddenPostMedia: Record<string, string[]> = {};
+  for (const [postId, uris] of Object.entries(rawPostMedia)) {
+    if (Array.isArray(uris)) {
+      hiddenPostMedia[postId] = uris.filter((u): u is string => typeof u === 'string' && u.startsWith('/api/media/'));
+    }
+  }
+  const hiddenMediaSet = new Set<string>(
+    Array.isArray(obj.hiddenMediaUris)
+      ? obj.hiddenMediaUris.filter((u): u is string => typeof u === 'string' && u.startsWith('/api/media/'))
+      : []
+  );
+  for (const uris of Object.values(hiddenPostMedia)) {
+    for (const u of uris) hiddenMediaSet.add(u);
+  }
+  return {
+    sections,
+    hiddenPostIds,
+    hiddenMediaUris: Array.from(hiddenMediaSet),
+    hiddenPostMedia,
+  };
+}
+
+async function readVisibility(bucket: R2Bucket, prefix: string): Promise<VisibilityConfig> {
+  const obj = await bucket.get(`${prefix}/data/visibility.json`);
+  if (!obj) return normalizeVisibility(null);
+  try {
+    return normalizeVisibility(await obj.json());
+  } catch {
+    return normalizeVisibility(null);
+  }
+}
+
+async function writeVisibility(bucket: R2Bucket, prefix: string, config: VisibilityConfig): Promise<void> {
+  await bucket.put(`${prefix}/data/visibility.json`, JSON.stringify(config), {
+    httpMetadata: { contentType: 'application/json; charset=utf-8' },
+  });
+}
+
+async function readFollowers(bucket: R2Bucket, prefix: string): Promise<FollowersData> {
+  const obj = await bucket.get(`${prefix}/data/followers.json`);
+  if (!obj) return { count: 0, visitorHashes: [] };
+  try {
+    const parsed = (await obj.json()) as Partial<FollowersData>;
+    const hashes = Array.isArray(parsed.visitorHashes)
+      ? Array.from(new Set(parsed.visitorHashes.filter((h): h is string => typeof h === 'string' && h.length > 0)))
+      : [];
+    return {
+      count: typeof parsed.count === 'number' && parsed.count >= 0 ? Math.max(parsed.count, hashes.length) : hashes.length,
+      visitorHashes: hashes,
+    };
+  } catch {
+    return { count: 0, visitorHashes: [] };
+  }
+}
+
+async function writeFollowers(bucket: R2Bucket, prefix: string, data: FollowersData): Promise<void> {
+  await bucket.put(`${prefix}/data/followers.json`, JSON.stringify(data), {
+    httpMetadata: { contentType: 'application/json; charset=utf-8' },
+  });
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return toHex(digest);
+}
+
+function getAllowedSectionForDataPath(rel: string): keyof PublicSections | 'always-public' | 'private' {
+  if (rel === 'manifest.json' || rel === 'profile.json') return 'always-public';
+  if (/^posts\/years\/\d{4}\.json$/.test(rel)) return 'posts';
+  if (rel.startsWith('media/photos')) return 'photos';
+  if (rel === 'media/videos.json') return 'videos';
+  if (rel === 'media/stories.json') return 'stories';
+  if (rel.startsWith('groups/')) return 'groups';
+  if (rel.startsWith('pages/')) return 'pages';
+  if (rel.startsWith('events/')) return 'events';
+  return 'private';
+}
+
+function sanitizeManifestForPublic(raw: Record<string, unknown>, hiddenCount: number): Record<string, unknown> {
+  const rawCounts =
+    raw.counts && typeof raw.counts === 'object' ? (raw.counts as Record<string, unknown>) : {};
+  const postsCount = typeof rawCounts.posts === 'number' ? Math.max(0, rawCounts.posts - hiddenCount) : 0;
+  return {
+    generatedAt: raw.generatedAt ?? '',
+    profile: raw.profile ?? {},
+    counts: {
+      posts: postsCount,
+      albums: 0,
+      photos: 0,
+      videos: 0,
+      stories: 0,
+      groups: 0,
+      groupPosts: 0,
+      groupComments: 0,
+      friends: 0,
+      followers: 0,
+      following: 0,
+      messageThreads: 0,
+      messages: 0,
+      pagesLiked: 0,
+      pagesFollowed: 0,
+      pagesOwned: 0,
+      events: 0,
+      savedItems: 0,
+      comments: 0,
+      reactions: 0,
+      notifications: 0,
+    },
+    years: Array.isArray(raw.years) ? raw.years : [],
+  };
+}
+
+function sanitizeProfileForPublic(raw: Record<string, unknown>): Record<string, unknown> {
+  return {
+    name: raw.name ?? '',
+    firstName: raw.firstName ?? '',
+    lastName: raw.lastName ?? '',
+    otherNames: Array.isArray(raw.otherNames) ? raw.otherNames : [],
+    username: raw.username ?? '',
+    bio: raw.bio ?? '',
+    aboutMe: raw.aboutMe ?? '',
+    favoriteQuotes: raw.favoriteQuotes ?? '',
+    birthday: null,
+    gender: '',
+    currentCity: raw.currentCity ?? '',
+    hometown: raw.hometown ?? '',
+    placesLived: [],
+    relationship: null,
+    work: Array.isArray(raw.work) ? raw.work : [],
+    education: Array.isArray(raw.education) ? raw.education : [],
+    languages: Array.isArray(raw.languages) ? raw.languages : [],
+    websites: Array.isArray(raw.websites) ? raw.websites : [],
+    registrationTimestamp: typeof raw.registrationTimestamp === 'number' ? raw.registrationTimestamp : 0,
+    avatar: raw.avatar ?? '',
+    coverPhoto: raw.coverPhoto ?? '',
+    books: Array.isArray(raw.books) ? raw.books : [],
+    moviesAndTv: Array.isArray(raw.moviesAndTv) ? raw.moviesAndTv : [],
+    profileUpdates: [],
+  };
+}
 
 interface UserPostMedia {
   uri: string;
@@ -283,13 +481,307 @@ export default {
       return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearFlags });
     }
 
-    // --- Require Authentication for all /api/data/* and /api/media/* ---
-    if (env.ARCHIVE_PASSWORD) {
-      const token = getCookie(request, COOKIE_NAME);
-      const ok = await verifySessionToken(token, secret);
-      if (!ok) {
-        return jsonResponse({ error: 'Unauthorized' }, 401);
+    // --- Determine Admin Auth Status ---
+    const isAdmin = !env.ARCHIVE_PASSWORD
+      ? true
+      : await verifySessionToken(getCookie(request, COOKIE_NAME), secret);
+
+    // --- Public Config & Follow Endpoints ---
+    if (pathname === '/api/public/config' && request.method === 'GET') {
+      const [visibility, followers] = await Promise.all([
+        readVisibility(env.ARCHIVE_BUCKET, prefix),
+        readFollowers(env.ARCHIVE_BUCKET, prefix),
+      ]);
+      const visitorId = getCookie(request, VISITOR_COOKIE_NAME);
+      const isFollowing = visitorId
+        ? followers.visitorHashes.includes(await sha256Hex(visitorId))
+        : false;
+      return jsonResponse(
+        {
+          sections: visibility.sections,
+          followerCount: followers.count,
+          isFollowing,
+        },
+        200,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
+    if (pathname === '/api/follow' && request.method === 'GET') {
+      const followers = await readFollowers(env.ARCHIVE_BUCKET, prefix);
+      const visitorId = getCookie(request, VISITOR_COOKIE_NAME);
+      const isFollowing = visitorId
+        ? followers.visitorHashes.includes(await sha256Hex(visitorId))
+        : false;
+      return jsonResponse({ count: followers.count, isFollowing }, 200, { 'Cache-Control': 'no-store' });
+    }
+
+    if (pathname === '/api/follow' && request.method === 'POST') {
+      let visitorId = getCookie(request, VISITOR_COOKIE_NAME);
+      let setVisitorCookie: string | null = null;
+      if (!visitorId) {
+        visitorId = crypto.randomUUID();
+        setVisitorCookie = [
+          `${VISITOR_COOKIE_NAME}=${encodeURIComponent(visitorId)}`,
+          'Path=/',
+          'HttpOnly',
+          'SameSite=Lax',
+          `Max-Age=${VISITOR_TTL_SECONDS}`,
+          ...(isHttps ? ['Secure'] : []),
+        ].join('; ');
       }
+
+      const hash = await sha256Hex(visitorId);
+      const followers = await readFollowers(env.ARCHIVE_BUCKET, prefix);
+      const hashSet = new Set(followers.visitorHashes);
+      let isFollowing: boolean;
+      if (hashSet.has(hash)) {
+        hashSet.delete(hash);
+        isFollowing = false;
+      } else {
+        hashSet.add(hash);
+        isFollowing = true;
+      }
+      const nextHashes = Array.from(hashSet);
+      const nextData: FollowersData = {
+        count: nextHashes.length,
+        visitorHashes: nextHashes,
+      };
+      await writeFollowers(env.ARCHIVE_BUCKET, prefix, nextData);
+
+      return jsonResponse(
+        { count: nextData.count, isFollowing },
+        200,
+        {
+          'Cache-Control': 'no-store',
+          ...(setVisitorCookie ? { 'Set-Cookie': setVisitorCookie } : {}),
+        }
+      );
+    }
+
+    // --- Admin Visibility Management Endpoints ---
+    if (pathname === '/api/visibility' && request.method === 'GET') {
+      if (!isAdmin) return jsonResponse({ error: 'Unauthorized' }, 401);
+      const visibility = await readVisibility(env.ARCHIVE_BUCKET, prefix);
+      return jsonResponse(
+        {
+          sections: visibility.sections,
+          hiddenPostIds: visibility.hiddenPostIds,
+          hiddenMediaUris: visibility.hiddenMediaUris,
+        },
+        200,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
+    if (pathname === '/api/visibility' && request.method === 'PATCH') {
+      if (!isAdmin) return jsonResponse({ error: 'Unauthorized' }, 401);
+      let body: {
+        sections?: Partial<PublicSections>;
+        togglePostId?: unknown;
+        hidden?: unknown;
+        mediaUris?: unknown;
+      } = {};
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON body' }, 400);
+      }
+
+      const current = await readVisibility(env.ARCHIVE_BUCKET, prefix);
+      const nextSections: PublicSections = { ...current.sections };
+      if (body.sections && typeof body.sections === 'object') {
+        for (const key of Object.keys(DEFAULT_PUBLIC_SECTIONS) as Array<keyof PublicSections>) {
+          if (typeof body.sections[key] === 'boolean') {
+            nextSections[key] = body.sections[key]!;
+          }
+        }
+      }
+
+      const hiddenPostSet = new Set(current.hiddenPostIds);
+      const hiddenPostMedia: Record<string, string[]> = { ...(current.hiddenPostMedia || {}) };
+
+      if (typeof body.togglePostId === 'string' && body.togglePostId.trim()) {
+        const postId = body.togglePostId.trim();
+        const shouldHide =
+          typeof body.hidden === 'boolean' ? body.hidden : !hiddenPostSet.has(postId);
+        if (shouldHide) {
+          hiddenPostSet.add(postId);
+          if (Array.isArray(body.mediaUris)) {
+            const safeUris = body.mediaUris.filter(
+              (u): u is string => typeof u === 'string' && u.startsWith('/api/media/')
+            );
+            if (safeUris.length > 0) {
+              hiddenPostMedia[postId] = safeUris;
+            }
+          }
+        } else {
+          hiddenPostSet.delete(postId);
+          delete hiddenPostMedia[postId];
+        }
+      }
+
+      const nextHiddenMediaSet = new Set<string>();
+      for (const uris of Object.values(hiddenPostMedia)) {
+        for (const u of uris) nextHiddenMediaSet.add(u);
+      }
+
+      const nextConfig: VisibilityConfig = {
+        sections: nextSections,
+        hiddenPostIds: Array.from(hiddenPostSet),
+        hiddenMediaUris: Array.from(nextHiddenMediaSet),
+        hiddenPostMedia,
+      };
+      await writeVisibility(env.ARCHIVE_BUCKET, prefix, nextConfig);
+
+      return jsonResponse(
+        {
+          sections: nextConfig.sections,
+          hiddenPostIds: nextConfig.hiddenPostIds,
+          hiddenMediaUris: nextConfig.hiddenMediaUris,
+        },
+        200,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
+    // --- User Posts GET (Public filtered / Admin full) ---
+    if (pathname === '/api/user-posts' && request.method === 'GET') {
+      const posts = await readUserPosts(env.ARCHIVE_BUCKET, prefix);
+      if (isAdmin) {
+        return jsonResponse({ posts }, 200, { 'Cache-Control': 'no-store' });
+      }
+      const visibility = await readVisibility(env.ARCHIVE_BUCKET, prefix);
+      if (!visibility.sections.posts) {
+        return jsonResponse({ posts: [] }, 200, { 'Cache-Control': 'no-store' });
+      }
+      const hiddenSet = new Set(visibility.hiddenPostIds);
+      const visible = posts.filter(p => !hiddenSet.has(p.id));
+      return jsonResponse({ posts: visible }, 200, { 'Cache-Control': 'no-store' });
+    }
+
+    // --- Public-Safe Data JSON Proxy ---
+    if (pathname.startsWith('/api/data/') && request.method === 'GET') {
+      const rel = sanitizePath(pathname.slice('/api/data/'.length));
+      if (!rel) return jsonResponse({ error: 'Invalid path' }, 400);
+
+      if (!isAdmin) {
+        const access = getAllowedSectionForDataPath(rel);
+        if (access === 'private') {
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+        const visibility = await readVisibility(env.ARCHIVE_BUCKET, prefix);
+        if (access !== 'always-public' && !visibility.sections[access]) {
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+
+        const key = `${prefix}/data/${rel}`;
+        const obj = await env.ARCHIVE_BUCKET.get(key);
+        if (!obj) return jsonResponse({ error: 'Not found' }, 404);
+
+        if (rel === 'manifest.json') {
+          const parsed = (await obj.json()) as Record<string, unknown>;
+          return jsonResponse(
+            sanitizeManifestForPublic(parsed, visibility.hiddenPostIds.length),
+            200,
+            { 'Cache-Control': 'no-store' }
+          );
+        }
+
+        if (rel === 'profile.json') {
+          const parsed = (await obj.json()) as Record<string, unknown>;
+          return jsonResponse(sanitizeProfileForPublic(parsed), 200, {
+            'Cache-Control': 'no-store',
+          });
+        }
+
+        if (/^posts\/years\/\d{4}\.json$/.test(rel)) {
+          const parsed = await obj.json();
+          const hiddenSet = new Set(visibility.hiddenPostIds);
+          const filtered = Array.isArray(parsed)
+            ? parsed.filter((p: { id?: string }) => !p?.id || !hiddenSet.has(p.id))
+            : [];
+          return jsonResponse(filtered, 200, { 'Cache-Control': 'no-store' });
+        }
+
+        const headers = new Headers();
+        headers.set('Content-Type', 'application/json; charset=utf-8');
+        headers.set('Cache-Control', 'public, max-age=60');
+        if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
+        return new Response(obj.body, { status: 200, headers });
+      }
+
+      const key = `${prefix}/data/${rel}`;
+      const obj = await env.ARCHIVE_BUCKET.get(key);
+      if (!obj) return jsonResponse({ error: 'Not found' }, 404);
+
+      const headers = new Headers();
+      headers.set('Content-Type', 'application/json; charset=utf-8');
+      headers.set('Cache-Control', 'private, max-age=300');
+      if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
+      return new Response(obj.body, { status: 200, headers });
+    }
+
+    // --- Media Proxy with HTTP Range Support (Public unless hidden by admin) ---
+    if (pathname.startsWith('/api/media/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      const rel = sanitizePath(pathname.slice('/api/media/'.length));
+      if (!rel) return new Response('Invalid path', { status: 400 });
+
+      if (!isAdmin) {
+        const visibility = await readVisibility(env.ARCHIVE_BUCKET, prefix);
+        if (visibility.hiddenMediaUris.includes(`/api/media/${rel}`)) {
+          return new Response('Forbidden', { status: 403 });
+        }
+      }
+
+      const key = `${prefix}/media/${rel}`;
+      const rangeHeader = request.headers.get('Range');
+
+      if (rangeHeader) {
+        const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
+        if (match) {
+          const head = await env.ARCHIVE_BUCKET.head(key);
+          if (!head) return new Response('Not found', { status: 404 });
+
+          const totalSize = head.size;
+          const start = Number(match[1]);
+          const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
+          if (start >= totalSize || start > end) {
+            return new Response('Range Not Satisfiable', {
+              status: 416,
+              headers: { 'Content-Range': `bytes */${totalSize}` },
+            });
+          }
+
+          const length = end - start + 1;
+          const obj = await env.ARCHIVE_BUCKET.get(key, { range: { offset: start, length } });
+          if (!obj) return new Response('Not found', { status: 404 });
+
+          const headers = new Headers();
+          headers.set('Content-Type', head.httpMetadata?.contentType || guessContentType(key));
+          headers.set('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+          headers.set('Content-Length', String(length));
+          headers.set('Accept-Ranges', 'bytes');
+          headers.set('Cache-Control', isAdmin ? 'private, max-age=86400' : 'public, max-age=3600');
+          return new Response(request.method === 'HEAD' ? null : obj.body, { status: 206, headers });
+        }
+      }
+
+      const obj = await env.ARCHIVE_BUCKET.get(key);
+      if (!obj) return new Response('Not found', { status: 404 });
+
+      const headers = new Headers();
+      headers.set('Content-Type', obj.httpMetadata?.contentType || guessContentType(key));
+      headers.set('Content-Length', String(obj.size));
+      headers.set('Accept-Ranges', 'bytes');
+      headers.set('Cache-Control', isAdmin ? 'private, max-age=86400' : 'public, max-age=3600');
+      if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
+      return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers });
+    }
+
+    // --- Require Admin Authentication for all mutations below ---
+    if (!isAdmin) {
+      return jsonResponse({ error: 'Unauthorized' }, 401);
     }
 
     // --- User Media Upload ---
@@ -341,12 +833,7 @@ export default {
       );
     }
 
-    // --- User Posts CRUD ---
-    if (pathname === '/api/user-posts' && request.method === 'GET') {
-      const posts = await readUserPosts(env.ARCHIVE_BUCKET, prefix);
-      return jsonResponse({ posts }, 200, { 'Cache-Control': 'no-store' });
-    }
-
+    // --- User Posts Mutations (POST / PATCH / DELETE, Admin-only) ---
     if (pathname === '/api/user-posts' && request.method === 'POST') {
       let body: { text?: unknown; media?: unknown } = {};
       try {
@@ -439,72 +926,6 @@ export default {
 
         return jsonResponse({ ok: true, id: postId }, 200);
       }
-    }
-
-    // --- Data JSON Proxy ---
-    if (pathname.startsWith('/api/data/') && request.method === 'GET') {
-      const rel = sanitizePath(pathname.slice('/api/data/'.length));
-      if (!rel) return jsonResponse({ error: 'Invalid path' }, 400);
-
-      const key = `${prefix}/data/${rel}`;
-      const obj = await env.ARCHIVE_BUCKET.get(key);
-      if (!obj) return jsonResponse({ error: 'Not found' }, 404);
-
-      const headers = new Headers();
-      headers.set('Content-Type', 'application/json; charset=utf-8');
-      headers.set('Cache-Control', 'private, max-age=300');
-      if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
-      return new Response(obj.body, { status: 200, headers });
-    }
-
-    // --- Media Proxy with HTTP Range Support (for Video/Audio seeking) ---
-    if (pathname.startsWith('/api/media/') && (request.method === 'GET' || request.method === 'HEAD')) {
-      const rel = sanitizePath(pathname.slice('/api/media/'.length));
-      if (!rel) return new Response('Invalid path', { status: 400 });
-
-      const key = `${prefix}/media/${rel}`;
-      const rangeHeader = request.headers.get('Range');
-
-      if (rangeHeader) {
-        const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
-        if (match) {
-          const head = await env.ARCHIVE_BUCKET.head(key);
-          if (!head) return new Response('Not found', { status: 404 });
-
-          const totalSize = head.size;
-          const start = Number(match[1]);
-          const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
-          if (start >= totalSize || start > end) {
-            return new Response('Range Not Satisfiable', {
-              status: 416,
-              headers: { 'Content-Range': `bytes */${totalSize}` },
-            });
-          }
-
-          const length = end - start + 1;
-          const obj = await env.ARCHIVE_BUCKET.get(key, { range: { offset: start, length } });
-          if (!obj) return new Response('Not found', { status: 404 });
-
-          const headers = new Headers();
-          headers.set('Content-Type', head.httpMetadata?.contentType || guessContentType(key));
-          headers.set('Content-Range', `bytes ${start}-${end}/${totalSize}`);
-          headers.set('Content-Length', String(length));
-          headers.set('Accept-Ranges', 'bytes');
-          headers.set('Cache-Control', 'private, max-age=86400');
-          return new Response(request.method === 'HEAD' ? null : obj.body, { status: 206, headers });
-        }
-      }
-
-      const obj = await env.ARCHIVE_BUCKET.get(key);
-      if (!obj) return new Response('Not found', { status: 404 });
-
-      const headers = new Headers();
-      headers.set('Content-Type', obj.httpMetadata?.contentType || guessContentType(key));
-      headers.set('Content-Length', String(obj.size));
-      headers.set('Accept-Ranges', 'bytes');
-      headers.set('Cache-Control', 'private, max-age=86400');
-      if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
-      return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers });
     }
 
     return jsonResponse({ error: 'Not found' }, 404);

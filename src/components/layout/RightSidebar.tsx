@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
 import { Clock } from 'lucide-react';
 import { Text } from '@astryxdesign/core/Text';
+import { Card } from '@astryxdesign/core/Card';
+import { Stack } from '@astryxdesign/core/Stack';
 import { colorVars, radiusVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { useAuth } from '../../context/AuthContext';
 import { useArchiveData } from '../../hooks/useArchiveData';
@@ -9,6 +11,7 @@ import { useTodayMemories } from '../../hooks/useTodayMemories';
 import type { ThreadSummary } from '../../types/archive';
 import { formatCount } from '../../utils/format';
 import Avatar from '../Avatar';
+import FollowButton from '../FollowButton';
 
 const styles = stylex.create({
   aside: {
@@ -130,9 +133,42 @@ const styles = stylex.create({
 });
 
 export default function RightSidebar() {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, followerCount } = useAuth();
   const { result: todayMemories } = useTodayMemories();
-  const { data: msgIndex } = useArchiveData<{ threads: ThreadSummary[] }>('messages/index.json');
+  const { data: msgIndex } = useArchiveData<{ threads: ThreadSummary[] }>(
+    isAdmin ? 'messages/index.json' : null
+  );
+
+  if (!isAdmin) {
+    const name = manifest?.profile.name || 'Enamul Khan';
+    const avatar = manifest?.profile.avatar || '';
+    const bio = manifest?.profile.bio || '';
+    return (
+      <aside {...stylex.props(styles.aside)}>
+        <Card padding={4} elevation="low">
+          <Stack gap={3} hAlign="center">
+            <Link to="/profile" style={{ textDecoration: 'none' }}>
+              <Avatar src={avatar} name={name} size="lg" />
+            </Link>
+            <Stack gap={1} hAlign="center">
+              <Text size="base" weight="bold" color="primary">
+                {name}
+              </Text>
+              <Text size="xsm" color="secondary">
+                {formatCount(followerCount)} {followerCount === 1 ? 'follower' : 'followers'}
+              </Text>
+              {bio && (
+                <Text size="xsm" color="secondary" maxLines={3}>
+                  {bio}
+                </Text>
+              )}
+            </Stack>
+            <FollowButton fullWidth size="sm" />
+          </Stack>
+        </Card>
+      </aside>
+    );
+  }
 
   const counts = manifest?.counts;
   const firstGroup = todayMemories.groups[0];

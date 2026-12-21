@@ -14,6 +14,8 @@ import {
   Pencil,
   Trash2,
   MoreHorizontal,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
@@ -469,7 +471,7 @@ const styles = stylex.create({
 });
 
 export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, hiddenPostIds, togglePostHidden } = useAuth();
   const { showToast } = useToast();
   const [expanded, setExpanded] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -478,15 +480,17 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [togglingVisibility, setTogglingVisibility] = useState(false);
   const [favorited, setFavorited] = useState(() => isPostFavorited(post.id));
   const [savedNote, setSavedNote] = useState(() => getPostNote(post.id));
   const [noteDraft, setNoteDraft] = useState(() => getPostNote(post.id));
 
   const groupPost = isGroupPost(post);
   const isUserPost = !groupPost && post.source === 'user';
+  const isHidden = isAdmin && hiddenPostIds.includes(post.id);
 
   const { data: ownComments } = useArchiveData<OwnPostComment[]>(
-    !groupPost && !isUserPost ? 'activity/own-comments.json' : null
+    isAdmin && !groupPost && !isUserPost ? 'activity/own-comments.json' : null
   );
 
   useEffect(() => {
@@ -579,23 +583,32 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
                 </>
               )}
               <span>·</span>
-              <Globe size={12} />
+              {isHidden ? (
+                <span title="Hidden from public visitors" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--color-text-red)' }}>
+                  <EyeOff size={12} />
+                  <span>Hidden</span>
+                </span>
+              ) : (
+                <Globe size={12} />
+              )}
             </div>
           </div>
-          <div {...stylex.props(styles.ownerActions)}>
-            <button
-              type="button"
-              aria-label="More options"
-              title="More options"
-              onClick={() => {
-                setConfirmDelete(false);
-                setMenuOpen(true);
-              }}
-              {...stylex.props(styles.ownerIconBtn)}
-            >
-              <MoreHorizontal size={20} />
-            </button>
-          </div>
+          {isAdmin && (
+            <div {...stylex.props(styles.ownerActions)}>
+              <button
+                type="button"
+                aria-label="More options"
+                title="More options"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  setMenuOpen(true);
+                }}
+                {...stylex.props(styles.ownerIconBtn)}
+              >
+                <MoreHorizontal size={20} />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Memory Banner */}
@@ -773,52 +786,54 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
           </span>
         </div>
 
-        {/* Facebook-style Archive Action Bar */}
-        <div {...stylex.props(styles.actionBar)}>
-          <button
-            type="button"
-            onClick={handleToggleFavorite}
-            aria-pressed={favorited}
-            {...stylex.props(styles.actionBtn, favorited && styles.actionBtnFav)}
-          >
-            <Heart size={16} fill={favorited ? 'currentColor' : 'none'} />
-            <span>{favorited ? 'Favorited' : 'Favorite'}</span>
-          </button>
+        {/* Facebook-style Archive Action Bar (Admin only — public view is read-only) */}
+        {isAdmin && (
+          <div {...stylex.props(styles.actionBar)}>
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              aria-pressed={favorited}
+              {...stylex.props(styles.actionBtn, favorited && styles.actionBtnFav)}
+            >
+              <Heart size={16} fill={favorited ? 'currentColor' : 'none'} />
+              <span>{favorited ? 'Favorited' : 'Favorite'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setCommentsOpen(o => !o)}
-            aria-expanded={commentsOpen}
-            {...stylex.props(
-              styles.actionBtn,
-              (commentsOpen || matchedComments.length > 0) && styles.actionBtnActive
-            )}
-          >
-            <MessageCircle size={16} />
-            <span>
-              {matchedComments.length > 0 ? `Comments (${matchedComments.length})` : 'Comments'}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setCommentsOpen(o => !o)}
+              aria-expanded={commentsOpen}
+              {...stylex.props(
+                styles.actionBtn,
+                (commentsOpen || matchedComments.length > 0) && styles.actionBtnActive
+              )}
+            >
+              <MessageCircle size={16} />
+              <span>
+                {matchedComments.length > 0 ? `Comments (${matchedComments.length})` : 'Comments'}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setNoteDraft(savedNote);
-              setNoteOpen(o => !o);
-            }}
-            aria-expanded={noteOpen}
-            {...stylex.props(
-              styles.actionBtn,
-              (noteOpen || Boolean(savedNote)) && styles.actionBtnActive
-            )}
-          >
-            <StickyNote size={16} />
-            <span>{savedNote ? 'Note' : 'Add Note'}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNoteDraft(savedNote);
+                setNoteOpen(o => !o);
+              }}
+              aria-expanded={noteOpen}
+              {...stylex.props(
+                styles.actionBtn,
+                (noteOpen || Boolean(savedNote)) && styles.actionBtnActive
+              )}
+            >
+              <StickyNote size={16} />
+              <span>{savedNote ? 'Note' : 'Add Note'}</span>
+            </button>
+          </div>
+        )}
 
-        {/* Saved Private Note Preview */}
-        {savedNote && !noteOpen && (
+        {/* Saved Private Note Preview (Admin only) */}
+        {isAdmin && savedNote && !noteOpen && (
           <div {...stylex.props(styles.drawerWrap)}>
             <div {...stylex.props(styles.savedNoteBox)}>
               <div>
@@ -842,8 +857,8 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
           </div>
         )}
 
-        {/* Private Note Editor */}
-        {noteOpen && (
+        {/* Private Note Editor (Admin only) */}
+        {isAdmin && noteOpen && (
           <div {...stylex.props(styles.drawerWrap)}>
             <div {...stylex.props(styles.noteRow)}>
               <div {...stylex.props(styles.noteInputFlex)}>
@@ -876,8 +891,8 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
           </div>
         )}
 
-        {/* Matched Own-Post Comments Drawer */}
-        {commentsOpen && (
+        {/* Matched Own-Post Comments Drawer (Admin only) */}
+        {isAdmin && commentsOpen && (
           <div {...stylex.props(styles.drawerWrap)}>
             {matchedComments.length === 0 ? (
               <Text size="xsm" color="secondary">
@@ -909,16 +924,39 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
         )}
       </article>
     </Card>
-    <BottomSheet
-      isOpen={menuOpen}
-      onClose={() => {
-        if (!deleting) {
-          setMenuOpen(false);
-          setConfirmDelete(false);
-        }
-      }}
-      title="Post options"
-    >
+    {isAdmin && (
+      <BottomSheet
+        isOpen={menuOpen}
+        onClose={() => {
+          if (!deleting && !togglingVisibility) {
+            setMenuOpen(false);
+            setConfirmDelete(false);
+          }
+        }}
+        title="Post options"
+      >
+        <button
+          type="button"
+          disabled={togglingVisibility}
+          onClick={async () => {
+            setTogglingVisibility(true);
+            const res = await togglePostHidden(
+              post.id,
+              (post.media || []).map(m => m.uri)
+            );
+            setTogglingVisibility(false);
+            setMenuOpen(false);
+            if (res === null) {
+              showToast('Could not update post visibility.');
+            } else {
+              showToast(res ? 'Hidden from public view.' : 'Visible to public.');
+            }
+          }}
+          {...stylex.props(styles.sheetActionRow)}
+        >
+          {isHidden ? <Eye size={18} /> : <EyeOff size={18} />}
+          <span>{isHidden ? 'Show publicly' : 'Hide from public'}</span>
+        </button>
       <button
         type="button"
         onClick={() => {
@@ -996,8 +1034,9 @@ export default function PostCard({ post, onOpenLightbox }: PostCardProps) {
           )}
         </>
       )}
-    </BottomSheet>
-    {isUserPost && (
+      </BottomSheet>
+    )}
+    {isAdmin && isUserPost && (
       <PostComposerModal
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}

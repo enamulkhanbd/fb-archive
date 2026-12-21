@@ -313,7 +313,7 @@ const styles = stylex.create({
 });
 
 export default function HomePage() {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, publicSections } = useAuth();
   const years = useMemo(() => manifest?.years || [], [manifest]);
 
   // Optional filters — all off by default so News Feed is pure infinite scroll
@@ -334,7 +334,9 @@ export default function HomePage() {
   const fetchingRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const { data: stories } = useArchiveData<ArchiveStory[]>('media/stories.json');
+  const { data: stories } = useArchiveData<ArchiveStory[]>(
+    isAdmin || publicSections.stories ? 'media/stories.json' : null
+  );
   const { posts: userPosts } = useUserPosts();
   const { result: todayMemories, month: todayMonth, day: todayDay } = useTodayMemories();
 
@@ -482,11 +484,11 @@ export default function HomePage() {
 
   return (
     <div {...stylex.props(styles.feedCol)}>
-      {/* Post Composer (exact iOS Facebook top-of-feed row) */}
-      <PostComposer />
+      {/* Post Composer (Admin only) */}
+      {isAdmin && <PostComposer />}
 
-      {/* Stories Strip */}
-      {recentStories.length > 0 && (
+      {/* Stories Strip (Admin or when enabled publicly) */}
+      {(isAdmin || publicSections.stories) && recentStories.length > 0 && (
         <div {...stylex.props(styles.storiesSection)}>
           <div {...stylex.props(styles.storiesHeader)}>
             <div {...stylex.props(styles.storiesTitle)}>
@@ -547,8 +549,8 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* On This Day Memory Card */}
-      {!memoryBannerDismissed && todayMemories.counts.total > 0 && (
+      {/* On This Day Memory Card (Admin or when enabled publicly) */}
+      {(isAdmin || publicSections.memories) && !memoryBannerDismissed && todayMemories.counts.total > 0 && (
         <Card padding={3} elevation="low" xstyle={styles.memoryCard}>
           <div {...stylex.props(styles.memoryRow)}>
             <Link to="/memories" {...stylex.props(styles.memoryLeft)}>

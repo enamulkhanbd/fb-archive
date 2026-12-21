@@ -90,31 +90,32 @@ const styles = stylex.create({
 });
 
 export default function LeftSidebar() {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, publicSections, followerCount } = useAuth();
   const { result: todayMemories } = useTodayMemories();
   const userName = manifest?.profile.name || 'Enamul Khan';
   const userAvatar = manifest?.profile.avatar || '';
   const counts = manifest?.counts;
 
   const items = [
-    { to: '/friends', label: 'Friends', icon: UserCheck, color: '#0EA5E9', badge: counts?.friends },
+    { to: '/friends', label: 'Friends', icon: UserCheck, color: '#0EA5E9', badge: counts?.friends, show: isAdmin },
     {
       to: '/memories',
       label: 'Memories',
       icon: Clock,
       color: '#1877F2',
       badge: todayMemories.counts.total > 0 ? todayMemories.counts.total : undefined,
+      show: isAdmin || publicSections.memories,
     },
-    { to: '/saved', label: 'Saved', icon: Bookmark, color: '#A855F7', badge: counts?.savedItems },
-    { to: '/groups', label: 'Groups', icon: Users, color: '#0866FF', badge: counts?.groups },
-    { to: '/watch', label: 'Video', icon: Tv, color: '#06B6D4', badge: counts?.videos },
-    { to: '/photos', label: 'Photos & Albums', icon: ImageIcon, color: '#10B981', badge: counts?.photos },
-    { to: '/stories', label: 'Stories Archive', icon: Sparkles, color: '#EC4899', badge: counts?.stories },
-    { to: '/messenger', label: 'Messenger', icon: MessageCircle, color: '#6366F1', badge: counts?.messageThreads },
-    { to: '/pages', label: 'Pages', icon: Flag, color: '#F97316', badge: counts?.pagesLiked },
-    { to: '/events', label: 'Events', icon: Calendar, color: '#F43F5E', badge: counts?.events },
-    { to: '/activity', label: 'Activity Log', icon: Activity, color: '#F59E0B' },
-  ];
+    { to: '/saved', label: 'Saved', icon: Bookmark, color: '#A855F7', badge: counts?.savedItems, show: isAdmin },
+    { to: '/groups', label: 'Groups', icon: Users, color: '#0866FF', badge: counts?.groups, show: isAdmin || publicSections.groups },
+    { to: '/watch', label: 'Video', icon: Tv, color: '#06B6D4', badge: counts?.videos, show: isAdmin || publicSections.videos },
+    { to: '/photos', label: 'Photos & Albums', icon: ImageIcon, color: '#10B981', badge: counts?.photos, show: isAdmin || publicSections.photos },
+    { to: '/stories', label: 'Stories Archive', icon: Sparkles, color: '#EC4899', badge: counts?.stories, show: isAdmin || publicSections.stories },
+    { to: '/messenger', label: 'Messenger', icon: MessageCircle, color: '#6366F1', badge: counts?.messageThreads, show: isAdmin },
+    { to: '/pages', label: 'Pages', icon: Flag, color: '#F97316', badge: counts?.pagesLiked, show: isAdmin || publicSections.pages },
+    { to: '/events', label: 'Events', icon: Calendar, color: '#F43F5E', badge: counts?.events, show: isAdmin || publicSections.events },
+    { to: '/activity', label: 'Activity Log', icon: Activity, color: '#F59E0B', show: isAdmin },
+  ].filter(item => item.show);
 
   return (
     <aside {...stylex.props(styles.aside)}>
@@ -128,6 +129,11 @@ export default function LeftSidebar() {
                   {userName}
                 </span>
               </span>
+              {!isAdmin && followerCount > 0 && (
+                <Text size="xsm" color="secondary">
+                  {formatCount(followerCount)}
+                </Text>
+              )}
             </div>
           )}
         </NavLink>
@@ -156,10 +162,12 @@ export default function LeftSidebar() {
 
       <div {...stylex.props(styles.footer)}>
         <Text size="xsm" weight="semibold" color="secondary">
-          Personal Facebook Archive
+          {isAdmin ? 'Personal Facebook Archive' : userName}
         </Text>
         <Text size="xsm" color="secondary">
-          100% private · Your exported data
+          {isAdmin
+            ? `${formatCount(followerCount)} followers · Admin mode`
+            : `${formatCount(followerCount)} ${followerCount === 1 ? 'follower' : 'followers'}`}
         </Text>
       </div>
     </aside>

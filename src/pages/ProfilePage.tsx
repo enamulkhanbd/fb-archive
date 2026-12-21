@@ -31,6 +31,7 @@ import type {
 } from '../types/archive';
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
+import FollowButton from '../components/FollowButton';
 import PostCard from '../components/PostCard';
 import PostComposer, { PostComposerModal } from '../components/PostComposer';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
@@ -447,7 +448,7 @@ const styles = stylex.create({
 });
 
 export default function ProfilePage() {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, publicSections, followerCount } = useAuth();
   const [tab, setTab] = useState<ProfileTab>('posts');
   const [selectedYear, setSelectedYear] = useState<string>(manifest?.years?.[0]?.year || '');
   const [visiblePosts, setVisiblePosts] = useState(15);
@@ -476,13 +477,13 @@ export default function ProfilePage() {
     tab === 'posts' && activeYear && hasArchiveYear ? `posts/years/${activeYear}.json` : null
   );
   const { data: friendsData } = useArchiveData<FriendsData>(
-    tab === 'posts' || tab === 'friends' ? 'friends/index.json' : null
+    isAdmin && (tab === 'posts' || tab === 'friends') ? 'friends/index.json' : null
   );
   const { data: photosPage1 } = useArchiveData<ArchivePhoto[]>(
-    tab === 'posts' || tab === 'photos' ? 'media/photos-page-1.json' : null
+    (isAdmin || publicSections.photos) && (tab === 'posts' || tab === 'photos') ? 'media/photos-page-1.json' : null
   );
   const { data: videos } = useArchiveData<ArchiveVideo[]>(
-    tab === 'videos' ? 'media/videos.json' : null
+    (isAdmin || publicSections.videos) && tab === 'videos' ? 'media/videos.json' : null
   );
 
   const mergedYearPosts = useMemo(() => {
@@ -596,7 +597,9 @@ export default function ProfilePage() {
                   )}
                 </Heading>
                 <Text size="sm" weight="semibold" color="secondary">
-                  {formatCount(manifest?.counts.friends || 0)} friends ·{' '}
+                  {formatCount(followerCount)} {followerCount === 1 ? 'follower' : 'followers'}
+                  {isAdmin && ` · ${formatCount(manifest?.counts.friends || 0)} friends`}
+                  {' · '}
                   {formatCount((manifest?.counts.posts || 0) + userPosts.length)} posts
                 </Text>
                 {toLabel(profile.bio) && (
@@ -605,12 +608,16 @@ export default function ProfilePage() {
                   </Text>
                 )}
                 <div {...stylex.props(styles.dualActionRow)}>
-                  <Button
-                    variant="primary"
-                    icon={<Plus size={16} />}
-                    label="Create post"
-                    onClick={() => setComposerOpen(true)}
-                  />
+                  {isAdmin ? (
+                    <Button
+                      variant="primary"
+                      icon={<Plus size={16} />}
+                      label="Create post"
+                      onClick={() => setComposerOpen(true)}
+                    />
+                  ) : (
+                    <FollowButton fullWidth />
+                  )}
                   <Button
                     variant="secondary"
                     label="About"
@@ -625,9 +632,9 @@ export default function ProfilePage() {
                 items={[
                   { id: 'posts', label: 'Posts' },
                   { id: 'about', label: 'About' },
-                  { id: 'friends', label: 'Friends' },
-                  { id: 'photos', label: 'Photos' },
-                  { id: 'videos', label: 'Videos' },
+                  ...(isAdmin ? [{ id: 'friends' as ProfileTab, label: 'Friends' }] : []),
+                  ...(isAdmin || publicSections.photos ? [{ id: 'photos' as ProfileTab, label: 'Photos' }] : []),
+                  ...(isAdmin || publicSections.videos ? [{ id: 'videos' as ProfileTab, label: 'Videos' }] : []),
                 ]}
                 activeId={tab}
                 onChange={setTab}
@@ -706,70 +713,74 @@ export default function ProfilePage() {
                 </div>
               </Card>
 
-              <Card padding={4} elevation="low">
-                <div {...stylex.props(styles.sectionHeader)}>
-                  <Heading level={2} weight="bold">
-                    Photos
-                  </Heading>
-                  <button type="button" onClick={() => setTab('photos')} {...stylex.props(styles.accentBtn)}>
-                    See all photos
-                  </button>
-                </div>
-                <div {...stylex.props(styles.photoPreviewGrid)}>
-                  {mergedPhotosPage1.slice(0, 9).map((ph, idx) => (
-                    <img
-                      key={ph.uri}
-                      src={ph.uri}
-                      alt={ph.description || 'Photo'}
-                      loading="lazy"
-                      onClick={() =>
-                        setLightbox({
-                          items: mergedPhotosPage1.slice(0, 9).map(p => ({
-                            uri: p.uri,
-                            type: 'photo',
-                            caption: p.description,
-                            timestamp: p.timestamp,
-                          })),
-                          index: idx,
-                        })
-                      }
-                      {...stylex.props(styles.squareImg)}
-                    />
-                  ))}
-                </div>
-              </Card>
-
-              <Card padding={4} elevation="low">
-                <div {...stylex.props(styles.sectionHeader)}>
-                  <div>
+              {(isAdmin || publicSections.photos) && (
+                <Card padding={4} elevation="low">
+                  <div {...stylex.props(styles.sectionHeader)}>
                     <Heading level={2} weight="bold">
-                      Friends
+                      Photos
                     </Heading>
-                    <Text size="xsm" color="secondary">
-                      {formatCount(friendsData?.friends.length || 0)} friends
-                    </Text>
+                    <button type="button" onClick={() => setTab('photos')} {...stylex.props(styles.accentBtn)}>
+                      See all photos
+                    </button>
                   </div>
-                  <Link to="/friends" {...stylex.props(styles.accentBtn)}>
-                    See all friends
-                  </Link>
-                </div>
-                <div {...stylex.props(styles.friendsPreviewGrid)}>
-                  {(friendsData?.friends || []).slice(0, 9).map((fr, idx) => (
-                    <div key={idx} {...stylex.props(styles.friendTile)}>
-                      <div {...stylex.props(styles.friendAvatarBox)}>
-                        <Avatar name={fr.name} size="lg" />
-                      </div>
-                      <Text size="xsm" weight="semibold" color="primary" maxLines={1} display="block">
-                        {fr.name}
+                  <div {...stylex.props(styles.photoPreviewGrid)}>
+                    {mergedPhotosPage1.slice(0, 9).map((ph, idx) => (
+                      <img
+                        key={ph.uri}
+                        src={ph.uri}
+                        alt={ph.description || 'Photo'}
+                        loading="lazy"
+                        onClick={() =>
+                          setLightbox({
+                            items: mergedPhotosPage1.slice(0, 9).map(p => ({
+                              uri: p.uri,
+                              type: 'photo',
+                              caption: p.description,
+                              timestamp: p.timestamp,
+                            })),
+                            index: idx,
+                          })
+                        }
+                        {...stylex.props(styles.squareImg)}
+                      />
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {isAdmin && (
+                <Card padding={4} elevation="low">
+                  <div {...stylex.props(styles.sectionHeader)}>
+                    <div>
+                      <Heading level={2} weight="bold">
+                        Friends
+                      </Heading>
+                      <Text size="xsm" color="secondary">
+                        {formatCount(friendsData?.friends.length || 0)} friends
                       </Text>
                     </div>
-                  ))}
-                </div>
-              </Card>
+                    <Link to="/friends" {...stylex.props(styles.accentBtn)}>
+                      See all friends
+                    </Link>
+                  </div>
+                  <div {...stylex.props(styles.friendsPreviewGrid)}>
+                    {(friendsData?.friends || []).slice(0, 9).map((fr, idx) => (
+                      <div key={idx} {...stylex.props(styles.friendTile)}>
+                        <div {...stylex.props(styles.friendAvatarBox)}>
+                          <Avatar name={fr.name} size="lg" />
+                        </div>
+                        <Text size="xsm" weight="semibold" color="primary" maxLines={1} display="block">
+                          {fr.name}
+                        </Text>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
             </div>
 
             <div style={{ minWidth: 0 }}>
-              <PostComposer />
+              {isAdmin && <PostComposer />}
 
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
@@ -1072,7 +1083,7 @@ export default function ProfilePage() {
           onClose={() => setLightbox(null)}
         />
       )}
-      <PostComposerModal isOpen={composerOpen} onClose={() => setComposerOpen(false)} />
+      {isAdmin && <PostComposerModal isOpen={composerOpen} onClose={() => setComposerOpen(false)} />}
     </div>
   );
 }

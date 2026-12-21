@@ -12,6 +12,12 @@ function setCachedPosts(next: ArchivePost[]) {
   window.dispatchEvent(new Event(USER_POSTS_CHANGED_EVENT));
 }
 
+export function resetUserPostsCache() {
+  cachedPosts = null;
+  inflightPromise = null;
+  window.dispatchEvent(new Event(USER_POSTS_CHANGED_EVENT));
+}
+
 export async function fetchUserPosts(force = false): Promise<ArchivePost[]> {
   if (!force && cachedPosts !== null) return cachedPosts;
   if (!force && inflightPromise) return inflightPromise;

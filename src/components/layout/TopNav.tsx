@@ -24,6 +24,7 @@ import {
   User,
   Menu,
   Plus,
+  Shield,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
@@ -37,6 +38,7 @@ import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
 import BottomSheet from '../ui/BottomSheet';
 import { PostComposerModal } from '../PostComposer';
+import FollowButton from '../FollowButton';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -554,8 +556,8 @@ const styles = stylex.create({
 });
 
 export default function TopNav() {
-  const { manifest, authEnabled, logout } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { manifest, isAdmin, publicSections, authEnabled, logout } = useAuth();
+  const { theme, setTheme, resolvedTheme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -585,7 +587,7 @@ export default function TopNav() {
   };
 
   const { data: notifications } = useArchiveData<ArchiveNotification[]>(
-    openMenu === 'notifications' ? 'activity/notifications.json' : null
+    isAdmin && openMenu === 'notifications' ? 'activity/notifications.json' : null
   );
 
   useEffect(() => {
@@ -606,12 +608,12 @@ export default function TopNav() {
   };
 
   const centerTabs = [
-    { to: '/', label: 'Home', icon: Home, end: true },
-    { to: '/watch', label: 'Video', icon: Tv },
-    { to: '/groups', label: 'Groups', icon: Users },
-    { to: '/friends', label: 'Friends', icon: UserCheck },
-    { to: '/pages', label: 'Pages', icon: Flag },
-  ];
+    { to: '/', label: 'Home', icon: Home, end: true, show: true },
+    { to: '/watch', label: 'Video', icon: Tv, show: isAdmin || publicSections.videos },
+    { to: '/groups', label: 'Groups', icon: Users, show: isAdmin || publicSections.groups },
+    { to: '/friends', label: 'Friends', icon: UserCheck, show: isAdmin },
+    { to: '/pages', label: 'Pages', icon: Flag, show: isAdmin || publicSections.pages },
+  ].filter(t => t.show);
 
   const themeModes: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
     { id: 'light', label: 'Light', icon: Sun },
@@ -626,28 +628,44 @@ export default function TopNav() {
     <>
       <header {...stylex.props(styles.header)}>
         <div {...stylex.props(styles.headerInner)}>
-          {/* Mobile iOS Header: lowercase facebook wordmark + +, Search, Messenger */}
+          {/* Mobile iOS Header: lowercase facebook wordmark + actions */}
           <div {...stylex.props(styles.mobileBrandRow)}>
             <Link to="/" {...stylex.props(styles.mobileWordmark)}>
               facebook
             </Link>
             <div {...stylex.props(styles.mobileHeaderActions)}>
-              <button
-                type="button"
-                aria-label="Create post"
-                onClick={() => setComposerOpen(true)}
-                {...stylex.props(styles.mobileIconBtn)}
-              >
-                <Plus size={20} strokeWidth={2.3} />
-              </button>
-              <Link to="/search" aria-label="Search" {...stylex.props(styles.mobileIconBtn)}>
-                <Search size={19} strokeWidth={2.2} />
-              </Link>
-              <Link to="/messenger" aria-label="Messenger" {...stylex.props(styles.mobileIconBtn)}>
-                <svg viewBox="0 0 28 28" width="19" height="19" fill="currentColor" aria-hidden="true">
-                  <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
-                </svg>
-              </Link>
+              {isAdmin ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Create post"
+                    onClick={() => setComposerOpen(true)}
+                    {...stylex.props(styles.mobileIconBtn)}
+                  >
+                    <Plus size={20} strokeWidth={2.3} />
+                  </button>
+                  <Link to="/search" aria-label="Search" {...stylex.props(styles.mobileIconBtn)}>
+                    <Search size={19} strokeWidth={2.2} />
+                  </Link>
+                  <Link to="/messenger" aria-label="Messenger" {...stylex.props(styles.mobileIconBtn)}>
+                    <svg viewBox="0 0 28 28" width="19" height="19" fill="currentColor" aria-hidden="true">
+                      <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
+                    </svg>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <FollowButton size="sm" />
+                  <button
+                    type="button"
+                    aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                    onClick={toggleTheme}
+                    {...stylex.props(styles.mobileIconBtn)}
+                  >
+                    {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -663,19 +681,21 @@ export default function TopNav() {
               </svg>
             </Link>
 
-            <form onSubmit={handleSearch} {...stylex.props(styles.searchForm)}>
-              <span {...stylex.props(styles.searchIcon)}>
-                <Search size={16} />
-              </span>
-              <input
-                type="search"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search Facebook"
-                aria-label="Search Facebook Archive"
-                {...stylex.props(styles.searchInput)}
-              />
-            </form>
+            {isAdmin && (
+              <form onSubmit={handleSearch} {...stylex.props(styles.searchForm)}>
+                <span {...stylex.props(styles.searchIcon)}>
+                  <Search size={16} />
+                </span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search Facebook"
+                  aria-label="Search Facebook Archive"
+                  {...stylex.props(styles.searchInput)}
+                />
+              </form>
+            )}
           </div>
 
           {/* Center: Present-Day Facebook Icon Tabs */}
@@ -723,39 +743,56 @@ export default function TopNav() {
             })}
           </nav>
 
-          {/* Right: Messenger, Notifications, Account (Desktop) */}
+          {/* Right: Admin controls or Public Follow + Theme (Desktop) */}
           <div ref={menuRef} {...stylex.props(styles.desktopRightOnly)}>
-            <Link to="/messenger" title="Messenger" aria-label="Messenger" {...stylex.props(styles.iconBtn)}>
-              <svg viewBox="0 0 28 28" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
-              </svg>
-            </Link>
+            {isAdmin ? (
+              <>
+                <Link to="/messenger" title="Messenger" aria-label="Messenger" {...stylex.props(styles.iconBtn)}>
+                  <svg viewBox="0 0 28 28" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
+                  </svg>
+                </Link>
 
-            <button
-              type="button"
-              onClick={() => setOpenMenu(m => (m === 'notifications' ? 'none' : 'notifications'))}
-              title="Notifications"
-              aria-label="Notifications"
-              {...stylex.props(
-                styles.iconBtn,
-                openMenu === 'notifications' && styles.iconBtnActive
-              )}
-            >
-              <Bell size={20} fill={openMenu === 'notifications' ? 'currentColor' : 'none'} />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setOpenMenu(m => (m === 'notifications' ? 'none' : 'notifications'))}
+                  title="Notifications"
+                  aria-label="Notifications"
+                  {...stylex.props(
+                    styles.iconBtn,
+                    openMenu === 'notifications' && styles.iconBtnActive
+                  )}
+                >
+                  <Bell size={20} fill={openMenu === 'notifications' ? 'currentColor' : 'none'} />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setOpenMenu(m => (m === 'profile' ? 'none' : 'profile'))}
-              title="Account"
-              aria-label="Account"
-              {...stylex.props(styles.avatarBtn)}
-            >
-              <Avatar src={userAvatar} name={userName} size="md" />
-              <span {...stylex.props(styles.avatarChevron)}>
-                <ChevronDown size={11} />
-              </span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setOpenMenu(m => (m === 'profile' ? 'none' : 'profile'))}
+                  title="Account"
+                  aria-label="Account"
+                  {...stylex.props(styles.avatarBtn)}
+                >
+                  <Avatar src={userAvatar} name={userName} size="md" />
+                  <span {...stylex.props(styles.avatarChevron)}>
+                    <ChevronDown size={11} />
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                <FollowButton size="sm" />
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  {...stylex.props(styles.iconBtn)}
+                >
+                  {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                </button>
+              </>
+            )}
 
             {/* Notifications Popover */}
             {openMenu === 'notifications' && (
@@ -824,6 +861,17 @@ export default function TopNav() {
                   </Link>
 
                   <div {...stylex.props(styles.menuSection)}>
+                    <Link
+                      to="/admin"
+                      onClick={() => setOpenMenu('none')}
+                      {...stylex.props(styles.menuRowBtn)}
+                    >
+                      <span {...stylex.props(styles.menuIconBadge)}>
+                        <Shield size={18} />
+                      </span>
+                      <span>Admin Dashboard</span>
+                    </Link>
+
                     {/* Display & Accessibility (3-way Light / Dark / System) */}
                     <div {...stylex.props(styles.themeBox)}>
                       <div {...stylex.props(styles.themeLabelRow)}>
@@ -917,15 +965,15 @@ export default function TopNav() {
         </div>
       </header>
 
-      {/* Mobile Bottom Nav (iOS Facebook 6-tab bar) */}
+      {/* Mobile Bottom Nav */}
       <nav {...stylex.props(styles.mobileBottomNav)} aria-label="Mobile Navigation">
         {[
-          { to: '/', label: 'Home', icon: Home, end: true },
-          { to: '/watch', label: 'Video', icon: Tv, end: false },
-          { to: '/friends', label: 'Friends', icon: UserCheck, end: false },
-          { to: '/profile', label: 'Profile', icon: User, end: false },
-          { to: '/activity', label: 'Activity', icon: Bell, end: false },
-        ].map(tab => {
+          { to: '/', label: 'Home', icon: Home, end: true, show: true },
+          { to: '/watch', label: 'Video', icon: Tv, end: false, show: isAdmin || publicSections.videos },
+          { to: '/friends', label: 'Friends', icon: UserCheck, end: false, show: isAdmin },
+          { to: '/profile', label: 'Profile', icon: User, end: false, show: true },
+          { to: '/activity', label: 'Activity', icon: Bell, end: false, show: isAdmin },
+        ].filter(t => t.show).map(tab => {
           const Icon = tab.icon;
           return (
             <NavLink key={tab.to} to={tab.to} end={tab.end} style={{ flex: 1, textDecoration: 'none' }}>
@@ -943,16 +991,18 @@ export default function TopNav() {
             </NavLink>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          style={{ flex: 1, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}
-        >
-          <span {...stylex.props(styles.mobileTab, mobileMenuOpen && styles.mobileTabActive)}>
-            <Menu size={20} strokeWidth={mobileMenuOpen ? 2.4 : 1.9} />
-            <span>Menu</span>
-          </span>
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            style={{ flex: 1, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}
+          >
+            <span {...stylex.props(styles.mobileTab, mobileMenuOpen && styles.mobileTabActive)}>
+              <Menu size={20} strokeWidth={mobileMenuOpen ? 2.4 : 1.9} />
+              <span>Menu</span>
+            </span>
+          </button>
+        )}
       </nav>
 
       {/* Mobile Menu Bottom Sheet */}
@@ -975,6 +1025,17 @@ export default function TopNav() {
               See your profile
             </Text>
           </div>
+        </Link>
+
+        <Link
+          to="/admin"
+          onClick={() => setMobileMenuOpen(false)}
+          {...stylex.props(styles.menuRowBtn)}
+        >
+          <span {...stylex.props(styles.menuIconBadge)}>
+            <Shield size={18} />
+          </span>
+          <span>Admin Dashboard</span>
         </Link>
 
         {[

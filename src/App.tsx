@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import * as stylex from '@stylexjs/stylex';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -28,6 +28,7 @@ import EventsPage from './pages/EventsPage';
 import SavedPage from './pages/SavedPage';
 import ActivityLogPage from './pages/ActivityLogPage';
 import SearchPage from './pages/SearchPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 
 const styles = stylex.create({
   loadingScreen: {
@@ -120,18 +121,19 @@ class RouteErrorBoundary extends Component<
 }
 
 function AppShell() {
-  const { authenticated, checking, manifestError } = useAuth();
+  const { isAdmin, checking, manifestError, publicSections } = useAuth();
   const location = useLocation();
 
   if (checking) {
     return (
       <div {...stylex.props(styles.loadingScreen)}>
-        <Spinner size="xl" label="Loading Facebook Archive..." />
+        <Spinner size="xl" label="Loading..." />
       </div>
     );
   }
 
-  if (!authenticated) {
+  // Dedicated /admin login route when logged out
+  if (location.pathname === '/admin' && !isAdmin) {
     return <LoginGate />;
   }
 
@@ -157,31 +159,75 @@ function AppShell() {
           <RouteErrorBoundary resetKey={location.pathname}>
             <Routes>
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/groups/:slug" element={<GroupDetailPage />} />
+              <Route
+                path="/groups/:slug"
+                element={isAdmin || publicSections.groups ? <GroupDetailPage /> : <Navigate to="/" replace />}
+              />
             </Routes>
           </RouteErrorBoundary>
         </main>
       ) : (
         <div {...stylex.props(styles.shellContainer)}>
-          {!isSplitApp && <LeftSidebar />}
+          {!isSplitApp && location.pathname !== '/admin' && <LeftSidebar />}
 
           <main {...stylex.props(styles.mainCol)}>
             <RouteErrorBoundary resetKey={location.pathname}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/groups" element={<GroupsPage />} />
-                <Route path="/friends" element={<FriendsPage />} />
-                <Route path="/photos" element={<PhotosPage />} />
-                <Route path="/watch" element={<WatchPage />} />
-                <Route path="/stories" element={<StoriesPage />} />
-                <Route path="/messenger" element={<MessengerPage />} />
-                <Route path="/messenger/:threadId" element={<MessengerPage />} />
-                <Route path="/memories" element={<MemoriesPage />} />
-                <Route path="/pages" element={<PagesPage />} />
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/saved" element={<SavedPage />} />
-                <Route path="/activity" element={<ActivityLogPage />} />
-                <Route path="/search" element={<SearchPage />} />
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route
+                  path="/groups"
+                  element={isAdmin || publicSections.groups ? <GroupsPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/friends"
+                  element={isAdmin ? <FriendsPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/photos"
+                  element={isAdmin || publicSections.photos ? <PhotosPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/watch"
+                  element={isAdmin || publicSections.videos ? <WatchPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/stories"
+                  element={isAdmin || publicSections.stories ? <StoriesPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/messenger"
+                  element={isAdmin ? <MessengerPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/messenger/:threadId"
+                  element={isAdmin ? <MessengerPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/memories"
+                  element={isAdmin || publicSections.memories ? <MemoriesPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/pages"
+                  element={isAdmin || publicSections.pages ? <PagesPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/events"
+                  element={isAdmin || publicSections.events ? <EventsPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/saved"
+                  element={isAdmin ? <SavedPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/activity"
+                  element={isAdmin ? <ActivityLogPage /> : <Navigate to="/" replace />}
+                />
+                <Route
+                  path="/search"
+                  element={isAdmin ? <SearchPage /> : <Navigate to="/" replace />}
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </RouteErrorBoundary>
           </main>

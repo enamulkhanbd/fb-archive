@@ -21,18 +21,23 @@ export function emitMemoriesPrefsChanged(): void {
 }
 
 export function useTodayMemories() {
-  const { manifest } = useAuth();
+  const { manifest, isAdmin, publicSections } = useAuth();
+  const canViewMemories = isAdmin || publicSections.memories;
   const { data: onThisDay, loading: postsLoading } = useArchiveData<Record<string, ArchivePost[]>>(
-    'posts/on-this-day.json'
+    canViewMemories ? 'posts/on-this-day.json' : null
   );
-  const { data: friendsData, loading: friendsLoading } =
-    useArchiveData<FriendsData>('friends/index.json');
-  const { data: stories, loading: storiesLoading } =
-    useArchiveData<ArchiveStory[]>('media/stories.json');
-  const { data: videos, loading: videosLoading } =
-    useArchiveData<ArchiveVideo[]>('media/videos.json');
-  const { data: eventsData, loading: eventsLoading } =
-    useArchiveData<EventsData>('events/index.json');
+  const { data: friendsData, loading: friendsLoading } = useArchiveData<FriendsData>(
+    isAdmin ? 'friends/index.json' : null
+  );
+  const { data: stories, loading: storiesLoading } = useArchiveData<ArchiveStory[]>(
+    isAdmin || publicSections.stories ? 'media/stories.json' : null
+  );
+  const { data: videos, loading: videosLoading } = useArchiveData<ArchiveVideo[]>(
+    isAdmin || publicSections.videos ? 'media/videos.json' : null
+  );
+  const { data: eventsData, loading: eventsLoading } = useArchiveData<EventsData>(
+    isAdmin || publicSections.events ? 'events/index.json' : null
+  );
 
   const [prefs, setPrefs] = useState<MemoriesPreferences>(() => loadMemoriesPreferences());
 

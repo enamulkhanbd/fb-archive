@@ -39,6 +39,29 @@ export interface ArchiveManifest {
   }>;
 }
 
+export interface PublicSections {
+  posts: boolean;
+  photos: boolean;
+  videos: boolean;
+  stories: boolean;
+  groups: boolean;
+  pages: boolean;
+  events: boolean;
+  memories: boolean;
+}
+
+export interface PublicConfig {
+  sections: PublicSections;
+  followerCount: number;
+  isFollowing: boolean;
+}
+
+export interface VisibilityConfig {
+  sections: PublicSections;
+  hiddenPostIds: string[];
+  hiddenMediaUris: string[];
+}
+
 export interface ArchiveProfile {
   name: string;
   firstName: string;
