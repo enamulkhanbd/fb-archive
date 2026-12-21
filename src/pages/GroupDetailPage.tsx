@@ -236,7 +236,11 @@ export default function GroupDetailPage() {
               <span>{group.comments.length} comments</span>
             </div>
 
-            <div style={{ paddingTop: '6px', paddingBottom: '10px' }}>
+            <div style={{ marginTop: '10px' }}>
+              <Button variant="secondary" label="Joined" isDisabled />
+            </div>
+
+            <div style={{ paddingTop: '8px', paddingBottom: '10px' }}>
               <PillTabs
                 items={[
                   { id: 'posts', label: 'Discussion', count: group.posts.length, icon: <FileText size={15} /> },

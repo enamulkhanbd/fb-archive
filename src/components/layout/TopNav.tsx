@@ -23,6 +23,7 @@ import {
   Sparkles,
   User,
   Menu,
+  Plus,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
@@ -35,6 +36,7 @@ import type { ArchiveNotification } from '../../types/archive';
 import { formatRelativeTime } from '../../utils/format';
 import Avatar from '../Avatar';
 import BottomSheet from '../ui/BottomSheet';
+import { PostComposerModal } from '../PostComposer';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -68,17 +70,58 @@ const styles = stylex.create({
     gap: '8px',
   },
   leftCluster: {
-    display: 'flex',
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'flex',
+    },
     alignItems: 'center',
     gap: '10px',
-    flex: {
-      default: 1,
+    width: '288px',
+  },
+  mobileBrandRow: {
+    display: {
+      default: 'flex',
       '@media (min-width: 768px)': 'none',
     },
-    width: {
-      default: 'auto',
-      '@media (min-width: 768px)': '288px',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: '8px',
+  },
+  mobileWordmark: {
+    fontSize: '28px',
+    fontWeight: 800,
+    letterSpacing: '-0.045em',
+    lineHeight: 1,
+    color: colorVars['--color-accent'],
+    textDecoration: 'none',
+    userSelect: 'none',
+  },
+  mobileHeaderActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  mobileIconBtn: {
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: colorVars['--color-background-muted'],
+    color: colorVars['--color-text-primary'],
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    textDecoration: 'none',
+  },
+  desktopRightOnly: {
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'flex',
     },
+    alignItems: 'center',
+    gap: '8px',
   },
   fbLogo: {
     width: '40px',
@@ -472,27 +515,38 @@ const styles = stylex.create({
     borderTopWidth: '1px',
     borderTopStyle: 'solid',
     borderTopColor: colorVars['--color-border'],
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'space-around',
-    paddingInline: '4px',
-    paddingTop: '6px',
+    paddingInline: 0,
     paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
   },
   mobileTab: {
+    position: 'relative',
     flex: 1,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     gap: '2px',
-    paddingBlock: '4px',
-    fontSize: '11px',
+    paddingTop: '8px',
+    paddingBottom: '4px',
+    fontSize: '10px',
     fontWeight: 600,
     textDecoration: 'none',
     color: colorVars['--color-text-secondary'],
   },
   mobileTabActive: {
     color: colorVars['--color-accent'],
+  },
+  mobileTabTopBar: {
+    position: 'absolute',
+    top: '-1px',
+    left: '12%',
+    right: '12%',
+    height: '2.5px',
+    borderBottomLeftRadius: '2px',
+    borderBottomRightRadius: '2px',
+    backgroundColor: colorVars['--color-accent'],
   },
 });
 
@@ -504,6 +558,7 @@ export default function TopNav() {
   const [query, setQuery] = useState('');
   const [openMenu, setOpenMenu] = useState<'none' | 'notifications' | 'profile'>('none');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -568,7 +623,32 @@ export default function TopNav() {
     <>
       <header {...stylex.props(styles.header)}>
         <div {...stylex.props(styles.headerInner)}>
-          {/* Left: Official Facebook Circle Mark + Pill Search */}
+          {/* Mobile iOS Header: lowercase facebook wordmark + +, Search, Messenger */}
+          <div {...stylex.props(styles.mobileBrandRow)}>
+            <Link to="/" {...stylex.props(styles.mobileWordmark)}>
+              facebook
+            </Link>
+            <div {...stylex.props(styles.mobileHeaderActions)}>
+              <button
+                type="button"
+                aria-label="Create post"
+                onClick={() => setComposerOpen(true)}
+                {...stylex.props(styles.mobileIconBtn)}
+              >
+                <Plus size={20} strokeWidth={2.3} />
+              </button>
+              <Link to="/search" aria-label="Search" {...stylex.props(styles.mobileIconBtn)}>
+                <Search size={19} strokeWidth={2.2} />
+              </Link>
+              <Link to="/messenger" aria-label="Messenger" {...stylex.props(styles.mobileIconBtn)}>
+                <svg viewBox="0 0 28 28" width="19" height="19" fill="currentColor" aria-hidden="true">
+                  <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
+                </svg>
+              </Link>
+            </div>
+          </div>
+
+          {/* Left: Official Facebook Circle Mark + Pill Search (Desktop) */}
           <div {...stylex.props(styles.leftCluster)}>
             <Link to="/" aria-label="Home" {...stylex.props(styles.fbLogo)}>
               <svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true">
@@ -640,8 +720,8 @@ export default function TopNav() {
             })}
           </nav>
 
-          {/* Right: Messenger, Notifications, Account */}
-          <div ref={menuRef} {...stylex.props(styles.rightCluster)}>
+          {/* Right: Messenger, Notifications, Account (Desktop) */}
+          <div ref={menuRef} {...stylex.props(styles.desktopRightOnly)}>
             <Link to="/messenger" title="Messenger" aria-label="Messenger" {...stylex.props(styles.iconBtn)}>
               <svg viewBox="0 0 28 28" width="20" height="20" fill="currentColor" aria-hidden="true">
                 <path d="M14 2.042c6.76 0 12 4.952 12 11.64S20.76 25.322 14 25.322a13.091 13.091 0 0 1-3.474-.461.956.956 0 0 0-.641.047L7.5 25.959a.961.961 0 0 1-1.348-.849l-.065-2.134a.957.957 0 0 0-.322-.684A11.389 11.389 0 0 1 2 13.682C2 6.994 7.24 2.042 14 2.042ZM6.794 17.086a.57.57 0 0 0 .827.758l3.786-2.874a.722.722 0 0 1 .868 0l2.8 2.1a1.8 1.8 0 0 0 2.6-.481l3.525-5.592a.57.57 0 0 0-.827-.758l-3.786 2.874a.722.722 0 0 1-.868 0l-2.8-2.1a1.8 1.8 0 0 0-2.6.481Z" />
@@ -848,7 +928,12 @@ export default function TopNav() {
             <NavLink key={tab.to} to={tab.to} end={tab.end} style={{ flex: 1, textDecoration: 'none' }}>
               {({ isActive }) => (
                 <span {...stylex.props(styles.mobileTab, isActive && styles.mobileTabActive)}>
-                  <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
+                  {isActive && <span {...stylex.props(styles.mobileTabTopBar)} />}
+                  <Icon
+                    size={22}
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                    fill={isActive && tab.to !== '/activity' ? 'currentColor' : 'none'}
+                  />
                   <span>{tab.label}</span>
                 </span>
               )}
@@ -975,6 +1060,8 @@ export default function TopNav() {
           </button>
         )}
       </BottomSheet>
+
+      <PostComposerModal isOpen={composerOpen} onClose={() => setComposerOpen(false)} />
     </>
   );
 }

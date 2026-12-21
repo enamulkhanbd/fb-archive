@@ -36,14 +36,34 @@ const styles = stylex.create({
     marginInline: 'auto',
   },
   storiesSection: {
-    marginBottom: '16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    backgroundColor: {
+      default: colorVars['--color-background-surface'],
+      '@media (min-width: 768px)': 'transparent',
+    },
+    paddingBlock: {
+      default: '10px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomWidth: {
+      default: '6px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-background-body'],
   },
   storiesHeader: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: '8px',
-    paddingInline: '4px',
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 768px)': '4px',
+    },
   },
   storiesTitle: {
     display: 'flex',
@@ -61,8 +81,12 @@ const styles = stylex.create({
   },
   storiesStrip: {
     display: 'flex',
-    gap: '10px',
+    gap: '8px',
     overflowX: 'auto',
+    paddingInline: {
+      default: '12px',
+      '@media (min-width: 768px)': '0px',
+    },
     paddingBottom: '4px',
   },
   storyCard: {
@@ -114,7 +138,24 @@ const styles = stylex.create({
     lineHeight: 1.2,
   },
   filterBarCard: {
-    marginBottom: '16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    borderBottomWidth: {
+      default: '1px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-border'],
   },
   filterTopBar: {
     display: 'flex',
@@ -424,6 +465,9 @@ export default function HomePage() {
 
   return (
     <div {...stylex.props(styles.feedCol)}>
+      {/* Post Composer (exact iOS Facebook top-of-feed row) */}
+      <PostComposer />
+
       {/* Stories Strip */}
       {recentStories.length > 0 && (
         <div {...stylex.props(styles.storiesSection)}>
@@ -485,9 +529,6 @@ export default function HomePage() {
           </div>
         </div>
       )}
-
-      {/* Post Composer */}
-      <PostComposer />
 
       {/* On This Day Memory Card */}
       {!memoryBannerDismissed && todayMemories.counts.total > 0 && (

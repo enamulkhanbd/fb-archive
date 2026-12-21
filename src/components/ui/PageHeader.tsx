@@ -28,7 +28,24 @@ interface PageHeaderProps<T extends string = string> {
 
 const styles = stylex.create({
   cardWrap: {
-    marginBottom: '16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-element'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': 'var(--shadow-low)',
+    },
+    borderBottomWidth: {
+      default: '6px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-background-body'],
     overflow: 'hidden',
   },
   headerRow: {

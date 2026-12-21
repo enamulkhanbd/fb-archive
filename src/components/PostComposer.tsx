@@ -24,9 +24,25 @@ interface PendingMediaItem {
 
 const styles = stylex.create({
   composerCard: {
-    marginBottom: '16px',
-    borderRadius: radiusVars['--radius-page'],
-    padding: '12px 16px',
+    marginBottom: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
+    borderRadius: {
+      default: '0px',
+      '@media (min-width: 768px)': radiusVars['--radius-page'],
+    },
+    boxShadow: {
+      default: 'none',
+      '@media (min-width: 768px)': shadowVars['--shadow-low'],
+    },
+    borderBottomWidth: {
+      default: '6px',
+      '@media (min-width: 768px)': '0px',
+    },
+    borderBottomStyle: 'solid',
+    borderBottomColor: colorVars['--color-background-body'],
+    padding: '10px 14px',
   },
   topRow: {
     display: 'flex',
@@ -39,9 +55,18 @@ const styles = stylex.create({
     textAlign: 'left',
     borderWidth: 0,
     borderRadius: radiusVars['--radius-full'],
-    paddingBlock: '10px',
-    paddingInline: '16px',
-    backgroundColor: colorVars['--color-background-muted'],
+    paddingBlock: {
+      default: '8px',
+      '@media (min-width: 768px)': '10px',
+    },
+    paddingInline: {
+      default: '8px',
+      '@media (min-width: 768px)': '16px',
+    },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (min-width: 768px)': colorVars['--color-background-muted'],
+    },
     color: colorVars['--color-text-secondary'],
     fontSize: '15px',
     fontFamily: 'inherit',
@@ -52,6 +77,27 @@ const styles = stylex.create({
     filter: {
       default: 'none',
       ':hover': 'brightness(0.96)',
+    },
+  },
+  inlinePhotoBtn: {
+    display: {
+      default: 'flex',
+      '@media (min-width: 768px)': 'none',
+    },
+    width: '36px',
+    height: '36px',
+    borderRadius: radiusVars['--radius-full'],
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
+  desktopActionsWrap: {
+    display: {
+      default: 'none',
+      '@media (min-width: 768px)': 'block',
     },
   },
   divider: {
@@ -721,7 +767,6 @@ export default function PostComposer() {
 
   const authorName = manifest?.profile.name || 'Enamul Khan';
   const authorAvatar = manifest?.profile.avatar || '';
-  const firstName = authorName.split(' ')[0] || authorName;
 
   const openText = () => {
     setAutoPickMedia(false);
@@ -739,17 +784,27 @@ export default function PostComposer() {
         <div {...stylex.props(styles.topRow)}>
           <Avatar src={authorAvatar} name={authorName} size="md" />
           <button type="button" onClick={openText} {...stylex.props(styles.promptBtn)}>
-            {`What's on your mind, ${firstName}?`}
+            {`What's on your mind?`}
+          </button>
+          <button
+            type="button"
+            aria-label="Add photo or video"
+            onClick={openMedia}
+            {...stylex.props(styles.inlinePhotoBtn)}
+          >
+            <ImageIcon size={22} color="#16a34a" />
           </button>
         </div>
 
-        <div {...stylex.props(styles.divider)} />
+        <div {...stylex.props(styles.desktopActionsWrap)}>
+          <div {...stylex.props(styles.divider)} />
 
-        <div {...stylex.props(styles.actionsRow)}>
-          <button type="button" onClick={openMedia} {...stylex.props(styles.quickActionBtn)}>
-            <ImageIcon size={20} color="#16a34a" />
-            <span>Photo/video</span>
-          </button>
+          <div {...stylex.props(styles.actionsRow)}>
+            <button type="button" onClick={openMedia} {...stylex.props(styles.quickActionBtn)}>
+              <ImageIcon size={20} color="#16a34a" />
+              <span>Photo/video</span>
+            </button>
+          </div>
         </div>
       </Card>
 

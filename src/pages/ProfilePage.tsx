@@ -191,10 +191,31 @@ const styles = stylex.create({
     maxWidth: '1024px',
     marginInline: 'auto',
     paddingInline: {
-      default: '12px',
-      '@media (min-width: 640px)': '16px',
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
     },
-    paddingTop: '16px',
+    paddingTop: {
+      default: '6px',
+      '@media (min-width: 768px)': '16px',
+    },
+  },
+  dualActionRow: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '8px',
+    width: '100%',
+    paddingTop: '10px',
+  },
+  filterTextBtn: {
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: colorVars['--color-text-accent'],
+    fontSize: '15px',
+    fontWeight: 600,
+    fontFamily: 'inherit',
+    cursor: 'pointer',
+    paddingBlock: '4px',
+    paddingInline: '6px',
   },
   postsGrid: {
     display: 'grid',
@@ -564,6 +585,18 @@ export default function ProfilePage() {
                     {toLabel(profile.bio)}
                   </Text>
                 )}
+                <div {...stylex.props(styles.dualActionRow)}>
+                  <Button
+                    variant="primary"
+                    label="Posts"
+                    onClick={() => setTab('posts')}
+                  />
+                  <Button
+                    variant="secondary"
+                    label="About"
+                    onClick={() => setTab('about')}
+                  />
+                </div>
               </div>
             </div>
 
@@ -721,14 +754,15 @@ export default function ProfilePage() {
               <Card padding={3} elevation="low" xstyle={styles.yearBarCard}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                   <Text size="base" weight="bold" color="primary">
-                    {activeYear ? `Posts · ${activeYear}` : 'All posts'}
+                    {activeYear ? `All posts · ${activeYear}` : 'All posts'}
                   </Text>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    label="Filters"
+                  <button
+                    type="button"
                     onClick={() => setYearSheetOpen(true)}
-                  />
+                    {...stylex.props(styles.filterTextBtn)}
+                  >
+                    Filters
+                  </button>
                 </div>
               </Card>
 

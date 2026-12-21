@@ -61,16 +61,22 @@ const styles = stylex.create({
     maxWidth: '1440px',
     marginInline: 'auto',
     paddingInline: {
-      default: '12px',
+      default: '0px',
       '@media (min-width: 768px)': '16px',
     },
-    paddingTop: '16px',
+    paddingTop: {
+      default: '0px',
+      '@media (min-width: 768px)': '16px',
+    },
     paddingBottom: {
-      default: 'calc(68px + env(safe-area-inset-bottom))',
+      default: 'calc(64px + env(safe-area-inset-bottom))',
       '@media (min-width: 768px)': '24px',
     },
     display: 'flex',
-    gap: '20px',
+    gap: {
+      default: '0px',
+      '@media (min-width: 768px)': '20px',
+    },
   },
   mainCol: {
     flex: 1,
