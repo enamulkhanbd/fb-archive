@@ -12,6 +12,7 @@ import {
   Film,
   Globe,
   Clock,
+  Plus,
 } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { Button } from '@astryxdesign/core/Button';
@@ -31,7 +32,7 @@ import type {
 import { formatShortDate, formatCount } from '../utils/format';
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
-import PostComposer from '../components/PostComposer';
+import PostComposer, { PostComposerModal } from '../components/PostComposer';
 import MediaLightbox, { type LightboxItem } from '../components/MediaLightbox';
 import { PostSkeleton } from '../components/ui/Skeleton';
 import PillTabs from '../components/ui/PillTabs';
@@ -451,6 +452,7 @@ export default function ProfilePage() {
   const [selectedYear, setSelectedYear] = useState<string>(manifest?.years?.[0]?.year || '');
   const [visiblePosts, setVisiblePosts] = useState(15);
   const [yearSheetOpen, setYearSheetOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [lightbox, setLightbox] = useState<{ items: LightboxItem[]; index: number } | null>(null);
 
   const { data: profile } = useArchiveData<ArchiveProfile>('profile.json');
@@ -605,8 +607,9 @@ export default function ProfilePage() {
                 <div {...stylex.props(styles.dualActionRow)}>
                   <Button
                     variant="primary"
-                    label="Posts"
-                    onClick={() => setTab('posts')}
+                    icon={<Plus size={16} />}
+                    label="Create post"
+                    onClick={() => setComposerOpen(true)}
                   />
                   <Button
                     variant="secondary"
@@ -1069,6 +1072,7 @@ export default function ProfilePage() {
           onClose={() => setLightbox(null)}
         />
       )}
+      <PostComposerModal isOpen={composerOpen} onClose={() => setComposerOpen(false)} />
     </div>
   );
 }
